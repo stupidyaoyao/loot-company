@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta property="og:title" content="Loot Company: game catalog"><meta property="og:description" content="The full game plan on one page: items, monsters, drop rates and the hideout."><meta property="og:image" content="https://stupidyaoyao.github.io/loot-company/preview.jpg"><meta property="og:url" content="https://stupidyaoyao.github.io/loot-company/catalog.html"><meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#FFC531"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Loot Company: game catalog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800&family=Atkinson+Hyperlegible:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: a night-guard's loot manifest, punchy and visual, few words
+   IDEA: the scanner screen you hold up in a dark mall after closing
+   PICTURE: dark corridor, torch beam, glowing graphics card, mannequin, EXIT sign
+   COLOUR and TYPE: ink-plum night, torch white, EXIT red, six rarity colours; Big Shoulders + Atkinson
+   LAYOUT: hero scene, sticky section chips, big cards in grids, decided list at the end */
+:root{color-scheme:dark;--bg:#110d17;--card:#1c1725;--card2:#251f31;--ink:#f1edf7;--mute:#b2a9c2;--line:#352d44;--exit:#ff4d4d;--beam:#eef3ff;
+--c0:#a7b0ba;--c1:#4fd27a;--c2:#4c95ff;--c3:#b06bff;--c4:#ffb627;--c5:#ff4f7b}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 "Atkinson Hyperlegible",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Big Shoulders Display",Impact,sans-serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(40px,7vw,64px)}h2{font-size:clamp(32px,4.5vw,46px);margin-bottom:6px}h3{font-size:24px}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1280px;margin:auto}
+.lede{color:var(--mute);max-width:66ch;margin:4px 0 20px}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:28px;align-items:center}
+.hero svg{width:100%;height:auto;border-radius:18px;display:block}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 9px;border-radius:99px;background:var(--card2);color:var(--ink);margin:2px 4px 2px 0;white-space:nowrap}
+nav{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+nav .scroll{display:flex;gap:8px;padding:10px max(5vw,16px);max-width:1280px;margin:auto}
+nav a{flex:none;color:var(--ink);text-decoration:none;font-weight:700;font-size:14px;padding:9px 14px;border-radius:99px;background:var(--card);min-height:40px;display:flex;align-items:center}
+nav a:hover,nav a:focus-visible{background:var(--exit);outline:none}
+.scroll{overflow-x:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:14px}
+.card{background:var(--card);border-radius:16px;padding:16px;border:1px solid var(--line)}
+.card p{margin:6px 0 0;color:var(--mute);font-size:15px}
+.big{font-family:"Big Shoulders Display",sans-serif;font-size:40px;font-weight:800;line-height:1}
+.row{display:grid;grid-template-columns:120px minmax(0,1fr) 170px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.bar{height:26px;border-radius:8px;background:var(--card2);overflow:hidden}.bar i{display:block;height:100%;border-radius:8px}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tier{font-weight:700;font-size:13px;padding:2px 9px;border-radius:99px;color:#110d17;white-space:nowrap;display:inline-block}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 10px}
+.filters button{font:inherit;font-weight:700;font-size:14px;border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:8px 14px;min-height:44px;cursor:pointer}
+.filters button[aria-pressed=true]{border-color:var(--ink);background:var(--card2)}
+.item{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:14px;padding:12px;border:1px solid var(--line);border-left-width:6px}
+.item svg{flex:none;width:44px;height:44px}
+.item b{display:block}.item small{color:var(--mute);font-size:14px;display:block;margin-top:3px}
+.item small b{display:inline;color:var(--ink)}
+.lv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+.lv div{background:var(--card2);border-radius:10px;padding:9px;font-size:14px}
+.lv em{font-style:normal;font-weight:700;display:block;color:var(--beam)}
+.need{color:var(--mute)}.perk{color:var(--c1);display:block;margin-top:4px}
+.mon{display:grid;grid-template-columns:64px minmax(0,1fr);gap:12px}
+.mon svg{width:64px;height:64px}
+.rule{color:var(--exit);font-weight:700}.dodge{color:var(--c1);font-weight:700}
+.stats{display:flex;flex-wrap:wrap;gap:4px;margin-top:8px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.ok{border-color:var(--c1)}.no{border-color:var(--exit)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0}
+.flow span{background:var(--card2);padding:10px 14px;border-radius:12px;font-weight:700}.flow i{color:var(--mute);font-style:normal}
+.hub{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.hub .card{text-align:center}.hub .big{font-size:30px}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;border-bottom:1px solid var(--line);text-align:left}th{color:var(--mute);font-weight:700}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.formula{font-size:clamp(18px,2.4vw,24px);font-weight:700;background:var(--card2);padding:14px 18px;border-radius:14px;margin:10px 0}
+.dec li{margin:8px 0}.dec{background:var(--card);border-radius:16px;padding:18px 18px 18px 40px;border:2px solid var(--c1)}
+.note{font-size:13.5px;color:var(--mute)}
+.pts{display:flex;gap:3px;margin-top:6px}.pts i{width:14px;height:8px;border-radius:3px;background:var(--line)}
+:focus-visible{outline:3px solid var(--beam);outline-offset:2px}
+@media(max-width:860px){.hub{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:760px){.hero,.two{grid-template-columns:minmax(0,1fr)}.lv{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:92px minmax(0,1fr)}.row .num{grid-column:1/-1;text-align:left}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media(prefers-reduced-motion:no-preference){.glow{animation:pulse 2.2s ease-in-out infinite}@keyframes pulse{50%{opacity:.45}}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<section class="band hero">
+  <div>
+    <span class="tag" style="background:var(--exit)">Catalog v7 · economy tested, Neon Coin, names</span>
+    <h1>Loot Company: everything in the game, on one page</h1>
+    <p class="lede">Co-op horror loot game. Roblox "Mild" rating, designed for ages 9–14. Every item has a job. "Loot Company", "Neon Coin", "Critter Cards" and "Core Orbs" are working names.</p>
+    <div class="flow"><span>Lobby</span><i>→</i><span>Map of the day</span><i>→</i><span>Grab loot</span><i>→</i><span>Hit quota? go deeper</span><i>→</i><span>Escape to van</span></div>
+  </div>
+  <svg viewBox="0 0 640 400" role="img" aria-label="Dark mall corridor at night: a torch beam lights a glowing graphics card on the floor, a mannequin waits in the dark and an EXIT sign glows red">
+    <defs>
+      <linearGradient id="wall" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1d1729"/><stop offset="1" stop-color="#0b0810"/></linearGradient>
+      <linearGradient id="beam" x1="0" y1="1" x2="1" y2="0"><stop offset="0" stop-color="#eef3ff" stop-opacity=".55"/><stop offset="1" stop-color="#eef3ff" stop-opacity="0"/></linearGradient>
+      <radialGradient id="gpu"><stop offset="0" stop-color="#b06bff" stop-opacity=".9"/><stop offset="1" stop-color="#b06bff" stop-opacity="0"/></radialGradient>
+      <radialGradient id="ex"><stop offset="0" stop-color="#ff4d4d" stop-opacity=".7"/><stop offset="1" stop-color="#ff4d4d" stop-opacity="0"/></radialGradient>
+    </defs>
+    <rect width="640" height="400" fill="url(#wall)"/>
+    <polygon points="0,400 220,240 420,240 640,400" fill="#17121f"/>
+    <polygon points="220,240 420,240 420,90 220,90" fill="#0d0a12"/>
+    <g fill="#231c30"><rect x="40" y="70" width="120" height="200" rx="6"/><rect x="480" y="70" width="120" height="200" rx="6"/></g>
+    <g fill="#2e2540"><rect x="52" y="86" width="96" height="70" rx="4"/><rect x="492" y="86" width="96" height="70" rx="4"/></g>
+    <circle cx="380" cy="120" r="60" fill="url(#ex)"/>
+    <rect x="345" y="105" width="70" height="28" rx="4" fill="#ff4d4d"/>
+    <text x="380" y="125" text-anchor="middle" font-family="Big Shoulders Display,sans-serif" font-weight="800" font-size="20" fill="#110d17">EXIT</text>
+    <g fill="#0a0710" stroke="#3b3150" stroke-width="2"><circle cx="270" cy="168" r="11"/><path d="M258 182h24l6 52h-9l-3 40h-8l-2-30-2 30h-8l-3-40h-9z"/></g>
+    <g transform="translate(520 196)"><path d="M0 14 L18 0 L30 10 L44 4 L34 20 L14 24 Z" fill="#0a0710" stroke="#b06bff" stroke-width="2"/><circle cx="20" cy="10" r="2.5" fill="#b06bff"/></g>
+    <polygon points="70,400 160,400 470,300 430,268" fill="url(#beam)"/>
+    <circle cx="440" cy="300" r="70" fill="url(#gpu)" class="glow"/>
+    <g transform="translate(408 286)"><rect width="64" height="26" rx="4" fill="#2a2338" stroke="#b06bff" stroke-width="2"/><circle cx="20" cy="13" r="8" fill="#110d17" stroke="#b06bff"/><circle cx="44" cy="13" r="8" fill="#110d17" stroke="#b06bff"/></g>
+    <g transform="translate(108 356) rotate(-24)"><rect x="-38" y="-10" width="52" height="20" rx="5" fill="#3a3148"/><rect x="14" y="-13" width="16" height="26" rx="4" fill="#eef3ff"/></g>
+    <text x="440" y="352" text-anchor="middle" font-size="13" font-weight="700" fill="#d9c2ff" font-family="Atkinson Hyperlegible,sans-serif">Graphics Card · Magpie is watching</text>
+  </svg>
+</section>
+
+<nav><div class="scroll">
+  <a href="calculator.html" style="background:var(--exit)">Calculator ↗</a><a href="#lobby">Lobby</a><a href="#first">Build order</a><a href="#health">Health</a><a href="#torch">Lights</a><a href="#times">Use times</a><a href="#rates">Drop rates</a><a href="#items">Items</a><a href="#cards">Cards + Orbs</a><a href="#hideout">Hideout</a><a href="#death">Death</a><a href="#ghosts">Ghosts</a><a href="#quota">Floors</a><a href="#bags">Two bags</a><a href="#rooms">Rooms</a><a href="#map-things">Map things</a><a href="#daily">Daily</a><a href="#money">Money</a><a href="#cursed">Cursed</a><a href="#prestige">Prestige</a><a href="#packs">Pets + skins</a><a href="#monsters">Monsters</a><a href="#bosses">Bosses</a><a href="#maps">Maps</a><a href="#economy">Economy</a><a href="#names">Names</a><a href="#decide">Decided</a>
+</div></nav>
+
+<section class="band" id="lobby">
+  <h2>Lobby and rooms</h2>
+  <p class="lede">Like Super Dancer Online: a big lobby full of players and a list of rooms. No solo mode; the game is always a team.</p>
+  <div class="hub">
+    <div class="card" style="border-color:var(--exit)"><div class="big">Rooms</div><p>Room list: join any open room, or create your own and wait for people (4 slots)</p></div>
+    <div class="card" style="border-color:var(--exit)"><div class="big">Quick match</div><p>"Find me players": puts you in a random 4-player team</p></div>
+    <div class="card" style="border-color:var(--c1)"><div class="big">Friends room</div><p>Invite only, 2–4 players</p></div>
+    <div class="card"><div class="big">Hideout · Shop</div><p>Your base, the Cash shop and lucky packs</p></div>
+    <div class="card"><div class="big">Board</div><p>Leaderboard and daily quests</p></div>
+  </div>
+  <table class="stack" style="margin-top:16px"><thead><tr><th>Room type</th><th>Who</th><th class="n">Players</th><th class="n">Loot spots</th></tr></thead><tbody>
+    <tr><td>Public room / Quick match</td><td>Anyone</td><td class="n">4</td><td class="n">48</td></tr>
+    <tr><td>Friends room</td><td>Invite only</td><td class="n">2–4</td><td class="n">30 · 40 · 48</td></tr>
+  </tbody></table>
+</section>
+
+<section class="band" id="health">
+  <h2>Health and damage</h2>
+  <div class="grid">
+    <div class="card"><div class="big">100 HP</div><p>Every player starts with 100. Med Bay can raise it to 130.</p></div>
+    <div class="card ok"><div class="big">No one-shots</div><p>No normal hit can take more than 60% of your max HP. So you always survive the first hit and get a chance to run.</p></div>
+    <div class="card"><div class="big">Max 20%</div><p>Damage cut only comes from vests you earn or craft (−2% to −10%). Pets and packs never cut damage.</p></div>
+    <div class="card no"><div class="big">0 HP</div><p>You become a ghost (see Ghosts). No body, no blood.</p></div>
+  </div>
+  <div class="formula">Damage = monster hit × floor × (1 − vest cut), never above 60% of your max HP</div>
+  <p class="note">Bosses have one big attack that can down you, but it always shows a red warning on the floor 1.5 s before it lands, so a good player can always dodge it. Test hits in the <a href="calculator.html" style="color:var(--c2)">calculator</a>.</p>
+</section>
+
+<section class="band" id="first">
+  <h2>Hideout build order: the Workbench is the boss</h2>
+  <p class="lede">The Workbench level is your hideout "tier". To level up the Workbench, every station open in your tier must be built first. Some stations only appear at a higher tier.</p>
+  <div class="grid" id="order" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"></div>
+  <h3 style="margin:22px 0 8px">Your first 15 minutes</h3>
+  <div class="flow"><span>0–5 min · Tutorial run</span><i>→</i><span>Sure drop: Toolboxes, Screws, Wires, Fuses, Common orbs</span><i>→</i><span>Workbench Lv1</span><i>→</i><span style="background:var(--c1);color:#110d17">Craft Torch Lv1</span><i>→</i><span>Generator Lv1 (~15 min)</span></div>
+</section>
+
+<section class="band" id="torch">
+  <h2>Lights: lantern, torches and upgrades</h2>
+  <p class="lede">Everyone starts with a lantern (light only). The Workbench crafts a torch you can hit with; a hit stuns a monster but costs 10 durability. Battery drains 1 every 5 s. Test any setup in the <a href="calculator.html" style="color:var(--c2)">balance calculator</a>.</p>
+  <table class="stack"><thead><tr><th>Light</th><th class="n">Battery</th><th class="n">Durability</th><th class="n">Stun power</th><th class="n">Light time</th><th>How to get</th></tr></thead><tbody id="torches"></tbody></table>
+  <div class="two" style="margin-top:16px">
+    <div class="card"><h3>Refill battery</h3><p><b style="color:var(--ink)">AA battery</b> +25 (5 s) · <b style="color:var(--ink)">Power bank</b> +100 (8 s)</p></div>
+    <div class="card"><h3>Repair durability</h3><p><b style="color:var(--ink)">Wires</b> +5 · <b style="color:var(--ink)">Screws</b> +10 · <b style="color:var(--ink)">Duct tape</b> +15 (4–5 s each)</p></div>
+  </div>
+  <p class="note">Monster stun health = stun hits × 10. A stun-power-14 Sun Torch stuns a Janitor (20) in 2 hits, a Collector (40) in 3.</p>
+</section>
+
+<section class="band" id="times">
+  <h2>Use times: everything takes time</h2>
+  <p class="lede">While using an item you walk slowly and can't hit. Monsters don't wait.</p>
+  <div id="timeRows"></div>
+</section>
+
+<section class="band" id="rates">
+  <h2>Drop rates</h2>
+  <p class="lede">Every loot spot rolls once on this table. A run has about 40 loot spots. Inside each grade, every item has its own share (Graphics Card is 15% of Epic drops).</p>
+  <div id="rateRows"></div>
+  <p class="note">Bar length uses a log scale so tiny rates still show. Draft numbers, tune after testing.</p>
+</section>
+
+<section class="band" id="items">
+  <h2 id="itemTitle">Items</h2>
+  <p class="lede">Every item has a job. Tap a grade or a type to filter.</p>
+  <div class="grid" style="margin-bottom:16px" id="tagCards"></div>
+  <div class="filters" id="filt" role="group" aria-label="Filter by grade"></div>
+  <div class="filters" id="filt2" role="group" aria-label="Filter by type"></div>
+  <div class="grid" id="itemGrid" style="grid-template-columns:repeat(auto-fill,minmax(270px,1fr))"></div>
+</section>
+
+<section class="band" id="cards">
+  <h2>Critter Cards and Core Orbs</h2>
+  <p class="lede">Both come in all 6 grades, so even Common and Uncommon drops feel exciting.</p>
+  <div class="two">
+    <div class="card" style="border-color:var(--c2)"><h3>Critter Cards</h3><p>Each card shows one of our monsters or pets (our own art, not Pokémon). A full set of 5 cards of one grade goes into the <b style="color:var(--ink)">Card Binder</b> for a reward: card back, name colour, emote, pack ticket. Quests also ask for cards.</p></div>
+    <div class="card" style="border-color:var(--c3)"><h3>Core Orbs</h3><p>The "fuel" for upgrades. Station Lv1 needs Common orbs, Lv2 needs Rare orbs, Lv3 needs Epic orbs. Prestige needs a Mythic orb or Mythic item.</p></div>
+  </div>
+</section>
+
+<section class="band" id="hideout">
+  <h2>Hideout stations</h2>
+  <p class="lede">Each player has their own hideout. Costs are a first guess; we balance them by playing. <b>Cash</b> comes from selling loot, <b>Neon Coin</b> only from the Coin Miner.</p>
+  <div class="grid" id="stations" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))"></div>
+</section>
+
+<section class="band" id="death">
+  <h2>Death and revive</h2>
+  <div class="grid">
+    <div class="card no"><div class="big" style="color:var(--exit)">1 life</div><p>Same for everyone, every run.</p></div>
+    <div class="card ok"><div class="big">Secure pocket</div><p>Items in it survive death. <b style="color:var(--ink)">2 slots</b> at start · 3 at Stash Lv3 · +1 per prestige · <b style="color:var(--ink)">max 5</b>. Cursed items can't go in.</p></div>
+    <div class="card ok"><div class="big">Carry to van</div><p>Free: a teammate carries your ghost orb to the van. <b style="color:var(--ink)">1 per floor</b> for the whole team.</p></div>
+    <div class="card"><div class="big">Free revive</div><p>1 per 24 hours.</p></div>
+  </div>
+  <h3 style="margin:22px 0 8px">When the whole team is down</h3>
+  <div class="flow"><span>Everything freezes</span><i>→</i><span>10 s: <b>one</b> player may revive (Robux or daily free revive)</span><i>→</i><span>5 s countdown</span><i>→</i><span style="background:var(--c1);color:#110d17">Only that player is back, 3 s no damage</span><i>→</i><span>Monsters unfreeze</span></div>
+  <p class="note">Last chance: only one player can revive per wipe. They can then try to carry a teammate's orb to the van, if the floor's free carry is still unused. Nobody revives → run ends, secure pockets kept.</p>
+  <h3 style="margin:22px 0 8px">Robux revive (max 3 per run)</h3>
+  <table class="stack"><thead><tr><th>Revive</th><th class="n">Robux</th><th class="n">About USD</th><th>Feel</th></tr></thead><tbody>
+    <tr><td>1st</td><td class="n">49 R$</td><td class="n">$0.60</td><td>"Worth it, I have a Graphics Card"</td></tr>
+    <tr><td>2nd</td><td class="n">99 R$</td><td class="n">$1.25</td><td>A real choice</td></tr>
+    <tr><td>3rd</td><td class="n">199 R$</td><td class="n">$2.50</td><td>Only for a Mythic in the bag</td></tr>
+  </tbody></table>
+  <p class="note">Robux cost about 1.25 US cents each (400 R$ = $4.99).</p>
+</section>
+
+<section class="band" id="ghosts">
+  <h2>Ghosts: dead players still help</h2>
+  <div class="grid">
+    <div class="card"><h3>Ping loot</h3><p>Point at an item; teammates see a marker for 10 s. Every 15 s.</p></div>
+    <div class="card"><h3>Blow wind</h3><p>Push a Common or Uncommon monster away for 3 s. Every 30 s. No effect on Rare monsters, monsters with special rules, or bosses (see the tags on each monster).</p></div>
+    <div class="card"><h3>Watch</h3><p>Follow any teammate's camera, so you see the whole run.</p></div>
+  </div>
+</section>
+
+<section class="band" id="quota">
+  <h2>Floors: go deeper or go home</h2>
+  <p class="lede">Each floor's quota is a <b>share of the loot that floor holds</b>, so it grows with the loot and never becomes impossible. Hit it → go home safe, or go down with the same bag. Every floor has a <b>sure chest</b>, and <b>each player opens their own</b>: pick 1 of 3 items of that grade. This is the main way to get the big materials (Graphics Cards, Prototype battery, Quantum Chip).</p>
+  <div class="grid" id="milestones" style="margin-bottom:16px"></div>
+  <div class="formula">Quota = floor loot × (35% + 2% per floor, max 65%)</div>
+  <div class="scroll"><table><thead><tr><th>Floor</th><th class="n">Team of 4</th><th class="n">Team of 2</th><th class="n">Share</th><th class="n">Damage</th><th class="n">Monsters</th><th class="n">Boss vault</th><th>Sure chest</th></tr></thead><tbody id="floors"></tbody></table></div>
+  <p class="note">A floor has 30 loot spots for 2 players, 40 for 3, 48 for 4. Teams grab about 70%, so the quota (max 65%) is always reachable but tight deep down. Boss vault from floor 3, always an Epic inside.</p>
+</section>
+
+<section class="band" id="bags">
+  <h2>Two bags: team bank and personal backpack</h2>
+  <p class="lede">Everything you pick up goes in your backpack first. At the van you decide, item by item: <b>bank it</b> for the team, or <b>keep it</b> for your hideout and quests.</p>
+  <div class="two">
+    <div class="card" style="border-color:var(--c1)"><div class="big">Team bank</div><p>Items put in the van. Sold at the end; Cash split evenly. <b style="color:var(--ink)">Only banked items count for the quota.</b> Safe once in the van, even if you die later.</p></div>
+    <div class="card" style="border-color:var(--c2)"><div class="big">Backpack</div><p>Items you keep. Not sold, don't count for quota. Size from the Stash (8 → 20 slots). Lost if you die, except the secure pocket.</p></div>
+  </div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card"><h3>"Needed" markers</h3><p>Items your hideout needs show a small house icon. Teammates see your name on items you need, so they can pass them to you.</p></div>
+    <div class="card"><h3>Pass items</h3><p>Hand any item to a teammate (2 s). Good teams share.</p></div>
+    <div class="card"><h3>Bank bonus</h3><p>Anything Rare+ you bank gives you a personal +10% on top of the split, so banking is never a loss.</p></div>
+    <div class="card no"><h3>No stealing</h3><p>If you die, your backpack drops. Teammates can carry it to the van for you, but only you can open it.</p></div>
+    <div class="card" style="border-color:var(--c4)"><h3>Bank meter</h3><p>A big bar at the van shows banked value vs quota, live, so everyone sees what keeping costs the team.</p></div>
+    <div class="card"><h3>Trading: locked</h3><p>No trading between players at launch. Passing items during a run only. A Flea Market comes in a later update.</p></div>
+  </div>
+</section>
+
+<section class="band" id="rooms">
+  <h2>Saved runs, team rules and anti-troll</h2>
+  <p class="lede">A session is about 20–30 minutes (3 floors). The run is saved at every floor, so you can sleep and continue tomorrow.</p>
+  <div class="grid">
+    <div class="card"><h3>Saved run</h3><p>Saved at the start of each floor. Kept 7 days. The host can reopen it as a friends room or a public room.</p></div>
+    <div class="card" style="border-color:var(--c4)"><h3>Join a saved run</h3><p>Your own best floor must be at least the room's floor · entry fee $300 × floor (or a Floor Pass) · host can set a minimum prestige.</p></div>
+
+    <div class="card no"><h3>Vote-kick</h3><p>3 of 4 votes (public rooms only). Host can turn off the Loudspeaker and alarm button in public rooms.</p></div>
+    <div class="card no"><h3>Leaving penalty</h3><p>Leave a run early: lose 50% of the Cash from that run and wait to join again: 3 min, then 10, then 30 for repeat leavers in a day.</p></div>
+    <div class="card"><h3>Disconnect</h3><p>Character sleeps 90 s, monsters ignore it. Back in time = no penalty. If not: backpack drops for teammates to carry, quota shrinks to the new team size, secure pocket kept.</p></div>
+  </div>
+</section>
+
+<section class="band" id="map-things">
+  <h2>Things to use in the map</h2>
+  <div class="grid" id="inter"></div>
+</section>
+
+<section class="band" id="daily">
+  <h2>Daily reasons to come back</h2>
+  <div class="grid">
+    <div class="card"><h3>Daily quests</h3><p>3 small tasks a day → Cash, cards, a Floor Pass or pack ticket.</p></div>
+    <div class="card"><h3>Free revive</h3><p>Refills every 24 hours.</p></div>
+    <div class="card"><h3>Coin collection</h3><p>Collect Neon Coin from the Coin Miner.</p></div>
+  </div>
+  <h3 style="margin:20px 0 10px">Log-in streak (15 days, missing a day only pauses it)</h3>
+  <div class="grid" id="streak" style="grid-template-columns:repeat(auto-fill,minmax(120px,1fr))"></div>
+</section>
+
+<section class="band" id="money">
+  <h2>What money is for</h2>
+  <div class="two">
+    <div class="card" style="border-color:var(--c1)"><div class="big">Cash</div><p>From selling loot. Spent on hideout levels, Workbench crafts and the lobby Shop below. Every item can be sold; the sell price is on each item card.</p></div>
+    <div class="card" style="border-color:var(--c4)"><div class="big">Neon Coin</div><p>Only from the Coin Miner (can't be bought with Robux). Rare and slow, so it buys the special things below.</p></div>
+  </div>
+  <div class="two" style="margin-top:16px">
+    <div><h3 style="margin-bottom:10px">Lobby Shop (Cash)</h3><div class="scroll"><table><thead><tr><th>Item</th><th class="n">Price</th></tr></thead><tbody id="shop"></tbody></table></div></div>
+    <div><h3 style="margin-bottom:10px">Neon Coin uses</h3><div class="scroll"><table><thead><tr><th>Use</th><th class="n">Coin</th></tr></thead><tbody id="coin"></tbody></table></div></div>
+  </div>
+</section>
+
+<section class="band" id="cursed">
+  <h2>Cursed items</h2>
+  <div class="grid">
+    <div class="card" style="border-color:var(--c5)"><h3>What they are</h3><p>Mythic finds worth $250k–400k, and the only Prestige hand-in.</p></div>
+    <div class="card no"><h3>The catch</h3><p>The moment you pick one up, a monster hunts only you until you reach the van. It can't go in the secure pocket.</p></div>
+    <div class="card ok"><h3>How to survive</h3><p>Team protects the carrier, use Smoke bombs and the Air horn, or pass it along so the hunter switches target.</p></div>
+  </div>
+</section>
+
+<section class="band" id="prestige">
+  <h2>Prestige (very hard)</h2>
+  <div class="flow"><span>All stations Lv3</span><i>+</i><span>Clear floor 15</span><i>+</i><span>Hand in 1 Mythic</span><i>→</i><span style="background:var(--c4);color:#110d17">Prestige</span></div>
+  <div class="grid">
+    <div class="card"><h3>You lose</h3><p>Hideout levels, Cash and the Trophy Room.</p></div>
+    <div class="card"><h3>You keep</h3><p>Skins, pets, wings, cards, Neon Coin.</p></div>
+    <div class="card" style="border-color:var(--c4)"><h3>You get</h3><p>Veteran skin (bronze → silver → gold → animated) and +1 secure-pocket slot, up to 5. Test while playing.</p></div>
+  </div>
+</section>
+
+<section class="band" id="packs">
+  <h2>Pets, skins and wings</h2>
+  <p class="lede">Pets are <b>helpers and looks only</b>, never damage cut. Because Rare+ loot is finders-keepers, no pet helps you beat teammates to it: the rare hint goes to the <b>whole team</b> ("something rare is on this floor", no direction), and faster pick-up only works on Common and Uncommon.</p>
+  <div class="grid" style="margin-bottom:16px" id="abil"></div>
+  <div class="grid" style="margin-bottom:16px" id="budget"></div>
+  <h3 style="margin-bottom:10px" id="petTitle">Pets</h3>
+  <div class="grid" id="pets" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr))"></div>
+  <div class="two" style="margin-top:22px">
+    <div><h3 style="margin-bottom:10px" id="skinTitle">Skins</h3><div class="grid" id="skins" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))"></div></div>
+    <div><h3 style="margin-bottom:10px" id="wingTitle">Wings</h3><div class="grid" id="wings" style="grid-template-columns:repeat(auto-fill,minmax(160px,1fr))"></div></div>
+  </div>
+  <h3 style="margin:22px 0 10px" id="decTitle">Hideout decor</h3><div class="grid" id="decor" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))"></div>
+  <p class="note">Odds come later. Paid packs show odds before buying and switch off where paid packs are banned.</p>
+</section>
+
+<section class="band" id="monsters">
+  <h2 id="monTitle">Monsters</h2>
+  <p class="lede">All our own designs, each with one rule. Each has a danger grade; ghost wind only works on Common and Uncommon monsters without a special rule.</p>
+  <div class="grid" id="mons" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"></div>
+</section>
+
+<section class="band" id="bosses">
+  <h2>Bosses (one per map theme)</h2>
+  <p class="lede">Every boss has one big attack. It always flashes a red warning on the floor 1.5 s first, so it can always be dodged.</p>
+  <div class="grid" id="boss" style="grid-template-columns:repeat(auto-fill,minmax(300px,1fr))"></div>
+</section>
+
+<section class="band" id="maps">
+  <h2>Map of the day</h2>
+  <p class="lede">A new theme every day plus a random layout. Themes use a style, never another game's name.</p>
+  <div class="grid" id="mapGrid"></div>
+</section>
+
+<section class="band" id="economy">
+  <h2>Economy check: how long to Workbench Lv2?</h2>
+  <p class="lede">I simulated 300 new players in 4-player rooms, 3 floors per session, each keeping only what their hideout needs. Target: Tier 1 done in 3–4 sessions.</p>
+  <div id="simRows"></div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card"><h3>Fix 1 · Stacks</h3><p>Small parts drop in stacks (Screws ×3–8, Wires ×2–5…).</p></div>
+    <div class="card"><h3>Fix 2 · Materials drop more</h3><p>Inside each grade, parts, orbs and cards are twice as likely as other items.</p></div>
+    <div class="card"><h3>Fix 3 · Shop sells parts</h3><p>Missing a few Wires? Buy them. Gives Cash a real use.</p></div>
+    <div class="card"><h3>Fix 4 · Lighter Tier 1</h3><p>Smaller counts; Workbench Lv2 needs 3 Circuit boards + 1 Rare orb (daily quest gives Rare orbs).</p></div>
+    <div class="card no"><h3>Fix 5 · No Legendary gates</h3><p>Generator Lv2 used a Legendary (≈ 200 floors to find). Now Rare batteries. Legendary parts only in Tier 3, from the floor-10 chest.</p></div>
+  </div>
+  <h3 style="margin:22px 0 8px">Progress targets</h3>
+  <table class="stack"><thead><tr><th>Goal</th><th class="n">Sessions</th><th class="n">Hours</th></tr></thead><tbody>
+    <tr><td>First torch</td><td class="n">1</td><td class="n">0.2</td></tr>
+    <tr><td>Tier 1 complete (Workbench Lv2)</td><td class="n">3–4</td><td class="n">1.5</td></tr>
+    <tr><td>Tier 2 complete (Workbench Lv3)</td><td class="n">+10–12</td><td class="n">≈ 6</td></tr>
+    <tr><td>Everything max → Prestige</td><td class="n">+40–60</td><td class="n">≈ 30–40</td></tr>
+  </tbody></table>
+  <p class="note">Tier 2 and 3 still need their own test once costs are final. Keeping vs quota: early floors only need 35–45% banked, so players can keep a lot; on deep floors (63%) nearly everything must be banked. That's the intended tension.</p>
+</section>
+
+<section class="band" id="names">
+  <h2>Names (pick one)</h2>
+  <p class="lede">Fun meme-style names grab kids' attention. Rule: play with <b>memes and slang</b>, never with brand names like Pokémon (letter swaps of brands still get taken down). Slang moves fast, so names live in one list we can rename in any update.</p>
+  <div class="grid" id="gameNames"></div>
+  <h3 style="margin:22px 0 10px">Meme item names (ideas)</h3>
+  <div class="scroll"><table><thead><tr><th>Now</th><th>Meme name</th><th>Joke</th></tr></thead><tbody id="memeNames"></tbody></table></div>
+  <p class="note">Coin renamed to <b>Neon Coin</b>.</p>
+</section>
+
+<section class="band" id="decide">
+  <h2>Decided so far</h2>
+  <ol class="dec">
+    <li>Mild rating, ages 9–14 · no hit over 60% HP · boss big attacks warn 1.5 s</li>
+    <li>Workbench tiers; Generator 2 levels; Lighting station; hideout decor in packs</li>
+    <li>Two bags: bank (sold, split, quota) or keep (backpack); bank meter; no trading (Flea Market later)</li>
+    <li>Economy fixes: stacks, materials drop more, shop sells parts, lighter Tier 1 → about 3 sessions</li>
+    <li>Sure chests per player, pick 1 of 3</li>
+    <li>Pack torches can also be bought with Neon Coin (15 / 40 / 100)</li>
+    <li>No solo; public 4 players; friends 2–4 · one-player revive on wipe · vote-kick · leave penalty</li>
+  </ol>
+  <p class="lede" style="margin-top:16px"><b>Still open:</b> game name, coin name, real costs (tune in the calculator).</p>
+</section>
+
+<script>
+{
+const T=[["Common","var(--c0)"],["Uncommon","var(--c1)"],["Rare","var(--c2)"],["Epic","var(--c3)"],["Legendary","var(--c4)"],["Mythic","var(--c5)"]];
+const $=id=>document.getElementById(id);
+const pill=t=>`<span class="tier" style="background:${T[t][1]}">${T[t][0]}</span>`;
+const rates=[62.399,25,10,2.5,0.1,0.001];
+const runs=r=>{const per=r/100*40;return per>=1?"≈ "+Math.round(per)+" every run":"≈ 1 every "+Math.round(1/per).toLocaleString()+" runs"};
+$("rateRows").innerHTML=rates.map((r,i)=>{const w=Math.max(4,(Math.log10(r)+3.2)/(2+3.2)*100);return `<div class="row">${pill(i)}<div class="bar"><i style="width:${w}%;background:${T[i][1]}"></i></div><div class="num"><b>${r}%</b><br><small class="note">${runs(r)}</small></div></div>`}).join("");
+
+const tags={Heavy:["Slows you down. Use Rope to carry it with a friend.","var(--c0)"],Fragile:["Loses value each bump. Duct tape patches it once.","var(--c2)"],Shiny:["Glows. Magpie attacks whoever holds it.","var(--c3)"],Loud:["Beeps or hums. Noise monsters come running.","var(--c4)"],Cursed:["A monster hunts only you until you escape.","var(--c5)"]};
+$("tagCards").innerHTML=Object.entries(tags).map(([k,v])=>`<div class="card" style="border-color:${v[1]}"><h3 style="color:${v[1]}">${k}</h3><p>${v[0]}</p></div>`).join("");
+
+const TY={S:"Run supply",P:"Hideout part",V:"Valuable",C:"Card",O:"Orb",K:"Key"};
+const I=[
+[0,"AA battery",.1,"","S","Torch battery +25%"],[0,"Screws",.1,"","S","Torch durability +10; Workbench"],[0,"Wires",.2,"","S","Torch durability +5; Generator"],[0,"Duct tape",.2,"","S","Torch +15, or patch a Fragile item once"],[0,"Light bulb",.1,"Fragile","S","Torch beam 20% brighter this run; Lighting Lv1"],[0,"Bandage",.1,"","S","Heal 10 HP"],[0,"Candy bar",.1,"","S","Heal 5 HP + 5 s speed boost"],[0,"Energy drink",.3,"","S","Refill 50% stamina"],[0,"Matches",.1,"","S","Candle: safe light 20 s, Lights-Out can't enter"],[0,"Plastic cup",.1,"","S","Throw: small noise, pulls the Janitor away"],[0,"Glass bottle",.4,"Fragile","S","Throw: big smash, pulls noise monsters far"],[0,"Chewing gum",.1,"","S","Stick a door shut for 10 s"],[0,"Sticky notes",.1,"","S","Cover name tag 30 s (Name Writer can't read it)"],[0,"Chalk",.1,"","S","Draw your team sign (catches the Copycat)"],[0,"Rope",.8,"","S","Two players carry a Heavy item at full speed"],[0,"Old key",.1,"","K","Opens one staff locker (Uncommon+ loot)"],[0,"Fuse",.1,"","P","Generator; also restarts a dark zone's lights"],[0,"Cable ties",.1,"","P","Stash rack"],[0,"Scrap metal",1.5,"","P","Garage, Gym, Stash"],[0,"Rubber band",.1,"","P","Workbench: slingshot"],[0,"Bolts",.2,"","P","Lighting, Garage"],[0,"Phone charger",.2,"","P","Scanner room"],[0,"Coin purse",.2,"","V","Sell $40"],[0,"Common card",0,"","C","Card Binder set · quests"],[0,"Common orb",.2,"","O","Station Lv1 upgrades"],
+[1,"Power bank",.4,"","S","Torch battery +100%"],[1,"Med kit",1,"","S","Heal 50 HP"],[1,"Glow stick",.2,"Shiny","S","Throw it: Magpie chases the glow, not you; Lighting Lv3"],[1,"Foil sheet",.1,"","S","Wrap 1 Shiny item: hidden from Magpie"],[1,"Air horn",.5,"Loud","S","Stun all monsters nearby 3 s"],[1,"Perfume",.3,"","S","Tracker Dog loses your scent 30 s"],[1,"Spray paint",.4,"","S","Paint arrows back to the van"],[1,"Walkie-talkie",.5,"Loud","S","Talk to your team from anywhere"],[1,"Blue keycard",.1,"","K","Opens security room (Rare+ loot)"],[1,"Toolbox",4,"Heavy","P","Workbench"],[1,"Smartphone",.3,"","P","Scanner room"],[1,"Circuit board",.3,"","P","Workbench, Coin Miner"],[1,"Car battery",12,"Heavy","P","Generator, Garage"],[1,"Copper coil",1,"","P","Generator"],[1,"Gas can",5,"Heavy","P","Garage"],[1,"Headphones",.4,"","P","Scanner room: hear monsters further"],[1,"Silver spoons",.6,"","V","Sell $150"],[1,"Uncommon card",0,"","C","Card Binder set · quests"],[1,"Uncommon orb",.2,"","O","Station Lv1–2 upgrades"],
+[2,"Night-vision goggles",.8,"","S","See in the dark 60 s (uses 1 AA)"],[2,"Smoke bomb",.5,"","S","Monsters lose you 5 s"],[2,"Adrenaline shot",.1,"","S","Unlimited stamina 10 s"],[2,"Map fragment",.1,"","S","Shows where this map's vault is"],[2,"Red keycard",.1,"","K","Opens the vault (Epic+ loot)"],[2,"Laptop",2,"","P","Scanner room; sell $700"],[2,"Hard drive",.4,"","P","Coin Miner"],[2,"Cooling fan",.8,"","P","Coin Miner"],[2,"Military battery",3,"","P","Generator Lv3"],[2,"Lab sample",.3,"Fragile","P","Med Bay Lv2"],[2,"Drone motor",.6,"","P","Garage, Workbench"],[2,"Gold watch",.2,"","V","Sell $600"],[2,"Glass vase",6,"Heavy Fragile","V","Sell $900 if unbroken"],[2,"Silver ring",.1,"","V","Sell $500"],[2,"Rare card",0,"","C","Card Binder set · quests"],[2,"Rare orb",.2,"","O","Station Lv2 upgrades"],
+[3,"Thermal camera",1.5,"","S","See monsters through walls 15 s; Scanner Lv3"],[3,"Drone",3,"Loud","S","Fly ahead to scout 20 s; Scanner Lv3"],[3,"Vault key",.1,"","K","Opens the boss-room safe (Legendary chance)"],[3,"Graphics Card",.6,"Shiny","P","Coin Miner (needs many)"],[3,"Server RAM",.3,"","P","Coin Miner Lv2"],[3,"Gold bar",12,"Heavy","V","Sell $4k; Gym/Workbench Lv3"],[3,"Diamond ring",.1,"Shiny","V","Sell $3k"],[3,"Antique clock",8,"Heavy Fragile Loud","V","Trophy Room; sell $3.5k"],[3,"Epic card",0,"","C","Card Binder set · quests"],[3,"Epic orb",.2,"Shiny","O","Station Lv3 upgrades"],
+[4,"Quantum Chip",.2,"Shiny","P","Coin Miner Lv3"],[4,"Old Master painting",15,"Heavy Fragile","V","Trophy Room; sell $40k"],[4,"Prototype battery",4,"Loud","P","Generator Lv3"],[4,"Golden Duck statue",10,"Heavy Shiny","V","Trophy Room (from Ball Pit)"],[4,"Crystal skull",3,"Fragile","P","Med Bay Lv3"],[4,"Legendary card",0,"Shiny","C","Card Binder set · bragging"],[4,"Legendary orb",.2,"Shiny","O","Pet level-up (looks only) · Trophy"],
+[5,"Cursed Mirror",9,"Heavy Fragile Cursed","V","Prestige hand-in"],[5,"Black Box Core",2,"Loud Cursed","V","Prestige hand-in"],[5,"Founder's Crown",1,"Shiny Cursed","V","Prestige hand-in; wear it in lobby"],[5,"Mythic card",0,"Shiny Cursed","C","Holo card, leaderboard badge"],[5,"Mythic orb",.2,"Shiny Cursed","O","Prestige hand-in"]];
+const BASE=[20,100,400,2000,20000,150000],TM={S:.5,P:1,V:2,C:.8,O:1.5,K:.5};
+const SELL={"Silver spoons":150,"Gold watch":600,"Glass vase":900,"Silver ring":500,"Laptop":700,"Gold bar":4000,"Diamond ring":3000,"Antique clock":3500,"Old Master painting":40000,"Golden Duck statue":50000,"Cursed Mirror":250000,"Black Box Core":300000,"Founder's Crown":400000};
+const sell=x=>SELL[x[1]]??Math.round(BASE[x[0]]*TM[x[4]]);
+const money=n=>"$"+(n>=1000?(n/1000)+"k":n);
+const UT=[["AA battery",5,"+25 battery"],["Power bank",8,"+100 battery"],["Screws",4,"+10 durability"],["Wires",4,"+5 durability"],["Duct tape",5,"+15 durability"],["Bandage",5,"Heal 10 HP"],["Med kit",10,"Heal 50 HP"],["Candy bar",3,"Heal 5 + speed"],["Energy drink",4,"50% stamina"],["Adrenaline shot",3,"Endless stamina 10 s"],["Night-vision goggles",3,"Put on, 60 s vision"],["Thermal camera",2,"Raise, 15 s view"],["Foil sheet",4,"Wrap a Shiny item"],["Sticky notes",2,"Cover name tag"],["Rope",3,"Tie on a Heavy item"],["Keycard / key",4,"Unlock a door"],["Matches",3,"Light a candle"],["Throw (cup, bottle, glow stick, smoke)",1,"Throw"]];
+$("timeRows").innerHTML=UT.map(u=>`<div class="row"><b>${u[0]}</b><div class="bar"><i style="width:${u[1]*10}%;background:var(--c4)"></i></div><div class="num"><b>${u[1]} s</b><br><small class="note">${u[2]}</small></div></div>`).join("");
+const TO=[["Starter lantern",100,0,0,"Everyone at start"],["Torch Lv1",100,100,10,"Workbench Lv1: 5 Wires, 2 AA, 2 Scrap, $200"],["Torch Lv2",125,125,10,"Workbench Lv2: 2 Circuit boards, 2 Copper coils, $1.5k"],["Torch Lv3",150,150,12,"Workbench Lv3: Military battery, Drone motor, Rare orb, $8k"],["Sturdy Torch",125,150,10,"15 Neon Coin or Rare pack · upgradable to 175 / 200"],["Mega Torch",200,125,10,"40 Neon Coin or Epic pack"],["Sun Torch",200,200,14,"100 Neon Coin or Legendary pack"]];
+const mmss=s=>Math.floor(s/60)+"m "+String(s%60).padStart(2,"0")+"s";
+$("torches").innerHTML=TO.map(t=>`<tr><td><b>${t[0]}</b></td><td class="n">${t[1]}</td><td class="n">${t[2]||"–"}</td><td class="n">${t[3]||"can't hit"}</td><td class="n">${mmss(t[1]*5)}</td><td>${t[4]}</td></tr>`).join("");
+$("itemTitle").textContent="Items ("+I.length+")";
+const icon=c=>`<svg viewBox="0 0 44 44" aria-hidden="true"><rect x="4" y="10" width="36" height="26" rx="7" fill="${c}" opacity=".22"/><rect x="10" y="16" width="24" height="14" rx="4" fill="${c}"/></svg>`;
+let fg=-1,ft="";
+const STK={"Screws":"3–8","Wires":"2–5","Bolts":"3–6","Cable ties":"2–4","Scrap metal":"1–3","Fuse":"1–2","AA battery":"1–3","Bandage":"1–2","Duct tape":"1–2","Light bulb":"1–2"};
+const draw=()=>{$("itemGrid").innerHTML=I.filter(x=>(fg<0||x[0]===fg)&&(!ft||x[4]===ft)).map(x=>`<div class="item" style="border-left-color:${T[x[0]][1]}">${icon(T[x[0]][1])}<div><b>${x[1]}</b>${pill(x[0])} <span class="tag">${TY[x[4]]}</span>${x[2]?`<span class="tag">${x[2]} kg</span>`:""}${x[3]?x[3].split(" ").map(t=>`<span class="tag" style="box-shadow:inset 0 0 0 2px ${tags[t][1]}">${t}</span>`).join(""):""}${STK[x[1]]?`<span class="tag">Stack ×${STK[x[1]]}</span>`:""}<span class="tag" style="box-shadow:inset 0 0 0 2px var(--c1)">Sell ${money(sell(x))}</span><small><b>Use:</b> ${x[5]}</small></div></div>`).join("")||'<p class="note">Nothing in this mix.</p>'};
+const f1=$("filt"),f2=$("filt2");
+f1.innerHTML=[["All grades",-1]].concat(T.map((t,i)=>[t[0],i])).map(([n,i])=>`<button data-f="${i}" aria-pressed="${i<0}">${n} (${i<0?I.length:I.filter(x=>x[0]===i).length})</button>`).join("");
+f2.innerHTML=[["All types",""]].concat(Object.entries(TY).map(([k,v])=>[v,k])).map(([n,k])=>`<button data-t="${k}" aria-pressed="${!k}">${n} (${k?I.filter(x=>x[4]===k).length:I.length})</button>`).join("");
+f1.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;f1.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));fg=+b.dataset.f;draw()});
+f2.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;f2.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));ft=b.dataset.t;draw()});
+draw();
+
+const S=[
+["Workbench","Your hideout tier. Crafts lights and supplies.",[["Lv1","2 Toolboxes, 20 Screws, 3 Common orbs","Torch Lv1, Bandage, Energy drink, Slingshot","Start"],["Lv2","3 Circuit boards, 1 Rare orb, $1.5k","Torch Lv2, Med kit, Carry strap","Every Tier 1 station at Lv1"],["Lv3","Thermal camera, Gold bar, 2 Epic orbs, $8k","Torch Lv3, Foil bag (hides 2 Shiny)","Every Tier 1 station at Lv2 + every Tier 2 station at Lv1"]]],
+["Generator","Power. Only 2 levels.",[["Lv1","10 Wires, 3 Fuses, 2 Common orbs, $500","Powers Tier 1 stations","Workbench Lv1"],["Lv2","2 Military batteries, 2 Car batteries, 4 Copper coils, 2 Rare orbs, $5k","Powers Tier 2 stations, all 10% faster","Workbench Lv2"]]],
+["Lighting","Makes your hideout brighter and fancier. Looks only.",[["Lv1","8 Wires, 10 Bolts, 4 AA, 3 Light bulbs, $400","Warm ceiling lights","Workbench Lv1"],["Lv2","5 Fuses, 3 Copper coils, Power bank, $2k","Colour lights + light switch","Workbench Lv2"],["Lv3","Military battery, 6 Glow sticks, Epic orb","Animated neon, lights pulse at night","Workbench Lv3"]]],
+["Stash rack","Bigger backpack and secure pocket.",[["Lv1","8 Cable ties, 3 Duct tape, 2 Common orbs","Backpack 8 → 12 slots","Workbench Lv1"],["Lv2","15 Scrap metal, 2 Rare orbs, $6k","16 slots","Workbench Lv2"],["Lv3","Gold bar, 2 Epic orbs, 25 coin","20 slots + 3rd secure slot","Workbench Lv3"]]],
+["Med Bay","More health.",[["Lv1","6 Bandages, 1 Med kit, 2 Common orbs","100 → 110 HP","Workbench Lv1"],["Lv2","4 Lab samples, 2 Rare orbs, $5k","120 HP","Workbench Lv2"],["Lv3","Crystal skull, 2 Epic orbs","130 HP","Workbench Lv3"]]],
+["Gym","More stamina to run away.",[["Lv1","6 Scrap metal, 2 Common orbs, $600","Stamina +15%","Workbench Lv1"],["Lv2","Car battery, 3 Gas cans, 2 Rare orbs","Stamina +30%","Workbench Lv2"],["Lv3","2 Gold bars, 2 Epic orbs, 30 coin","Stamina +50%","Workbench Lv3"]]],
+["Garage (van)","Your escape van.",[["Lv1","2 Gas cans, 6 Scrap metal, 8 Bolts, $300","Van waits +30 s","Workbench Lv1"],["Lv2","Car battery, 2 Drone motors, 2 Rare orbs","+60 s, 2nd exit spot","Workbench Lv2"],["Lv3","Gold bar, 2 Epic orbs, 40 coin","Van horn: scares monsters 10 s","Workbench Lv3"]]],
+["Card Binder","Holds your Critter Card sets.",[["Lv1","Any 3 Common cards","Common + Uncommon pages","Workbench Lv1"],["Lv2","Any 5 Rare cards, $5k","Rare + Epic pages","Workbench Lv2"],["Lv3","1 Legendary card","Legendary + Mythic pages","Workbench Lv3"]]],
+["Scanner room","Tier 2. Limited scanner: shows the grade of the nearest item.",[["Lv1","2 Smartphones, 2 Laptops, 2 Rare orbs","1 scan per run, 15 studs","Workbench Lv2 + Generator Lv2"],["Lv2","Headphones, Drone, Epic orb","2 scans, 20 studs","Workbench Lv3"],["Lv3","Thermal camera, 2 Epic orbs","3 scans, 25 studs","Workbench Lv3"]]],
+["Trophy Room","Tier 2. Show off big finds. Looks only.",[["Lv1","$5k","3 display stands","Workbench Lv2"],["Lv2","$15k, Lighting Lv2","8 stands + spotlights","Workbench Lv3"],["Lv3","50 coin, Lighting Lv3","Hall with your name","Workbench Lv3"]]],
+["Coin Miner","Tier 2. Our 'Bitcoin farm'. Makes Neon Coin every 24h.",[["Lv1","2 Graphics Cards, 3 Circuit boards","1 coin / day","Workbench Lv2 + Generator Lv2"],["Lv2","+4 Graphics Cards, 4 Cooling fans, 2 Server RAM","2.5 coins / day","Workbench Lv3"],["Lv3","+8 Graphics Cards, 1 Quantum Chip","6 coins / day","Workbench Lv3"]]]];
+const TIERS=[["Tier 1 · Workbench Lv1","var(--c1)","Opens Lv1 of: Generator, Lighting, Stash, Med Bay, Gym, Garage, Card Binder (7 stations).","To reach Workbench Lv2: build all 7."],["Tier 2 · Workbench Lv2","var(--c2)","Opens Lv2 of all Tier 1 stations, plus new stations: Scanner room, Trophy Room, Coin Miner (Scanner and Coin Miner also need Generator Lv2).","To reach Workbench Lv3: all Tier 1 stations at Lv2 + all Tier 2 stations at Lv1."],["Tier 3 · Workbench Lv3","var(--c3)","Opens every Lv3 and the rest of Tier 2.","Max everything → ready for Prestige."]];
+$("order").innerHTML=TIERS.map((t,i)=>`<div class="card" style="border-top:6px solid ${t[1]}"><div class="big" style="font-size:34px">${i+1}</div><h3 style="margin-top:4px">${t[0]}</h3><p>${t[2]}</p><p style="color:var(--ink);font-weight:700;margin-top:8px">${t[3]}</p></div>`).join("");
+$("stations").innerHTML=S.map(s=>`<div class="card"><h3>${s[0]}</h3><p>${s[1]}</p><div class="lv">${s[2].map(l=>`<div><em>${l[0]}</em><span class="need">${l[1]}</span><span class="perk">${l[2]}</span><span class="note" style="display:block;margin-top:4px">Needs: ${l[3]}</span></div>`).join("")}</div></div>`).join("");
+
+const dm=f=>1+.1*(f-1),vault=f=>f<3?0:Math.min(45,6+4*(f-3)),share=f=>Math.min(65,35+2*(f-1)),quota=(f,sp)=>Math.round(sp*112*(1+.15*(f-1))*share(f)/100/50)*50;
+const chestG=f=>f===15||f===20?5:f===10?4:f%5===0?3:2;
+$("floors").innerHTML=Array.from({length:20},(_,i)=>i+1).map(f=>`<tr${f%5===0?' style="background:var(--card2)"':""}><td><b>Floor ${f}</b></td><td class="n">$${quota(f,48).toLocaleString()}</td><td class="n">$${quota(f,30).toLocaleString()}</td><td class="n">${share(f)}%</td><td class="n">×${dm(f).toFixed(1)}</td><td class="n">×${(1+.15*(f-1)).toFixed(2)}</td><td class="n">${vault(f)?vault(f)+"%":"–"}</td><td>${pill(chestG(f))}</td></tr>`).join("");
+$("milestones").innerHTML=[[1,2,"Every floor"],[5,3,"Floor 5"],[10,4,"Floor 10"],[15,5,"Floor 15 and 20"]].map(m=>`<div class="card" style="border-color:${T[m[1]][1]}"><h3>${m[2]}</h3><div class="big" style="font-size:30px;margin-top:6px;color:${T[m[1]][1]}">Sure ${T[m[1]][0]}</div></div>`).join("");
+const SH=[["Screws",10],["Bolts",15],["Cable ties",15],["Wires",25],["Scrap metal",40],["Light bulb",40],["AA battery",40],["Fuse",60],["Duct tape",60],["Bandage",60],["Energy drink",80],["Rope",100],["Glow stick",200],["Common orb",250],["Power bank",250],["Gas can",300],["Foil sheet",300],["Circuit board",400],["Med kit",500],["Smoke bomb",800],["Common pack ticket",2000]];
+$("shop").innerHTML=SH.map(x=>`<tr><td>${x[0]}</td><td class="n">$${x[1].toLocaleString()}</td></tr>`).join("");
+const CO=[["Sturdy Torch (also in Rare pack)",15],["Mega Torch (also in Epic pack)",40],["Sun Torch (also in Legendary pack)",100],["Vault tracker: shows the boss vault on this floor",5],["Chest tracker: arrow to the sure chest",2],["Trophy Room Lv3",50],["Station Lv3 extras (Gym, Stash, Garage)","25–40"],["Coin Shop cosmetics (fixed price, no random)","10–200"],["Uncommon pack ticket",20]];
+const SIM=[["Before fixes",41.3],["+ stacks",25.3],["+ materials drop more",19.7],["+ shop sells parts",17],["+ lighter costs",9],["+ Rare orb from daily quest, Circuit board in shop",2.7]];
+$("simRows").innerHTML=SIM.map(x=>`<div class="row"><b>${x[0]}</b><div class="bar"><i style="width:${x[1]/41.3*100}%;background:${x[1]<=4?"var(--c1)":"var(--exit)"}"></i></div><div class="num"><b>${x[1]} sessions</b><br><small class="note">${Math.round(x[1]*3)} floors</small></div></div>`).join("");
+const GN=[["Loot Company","Clear and spooky. Easy to search."],["Loot After Dark","Says exactly what you do."],["Quota Crew","Team + the quota hook."],["Grab & Dash","Fast, fun, kid-friendly."],["Mall Rats: Night Loot","Links to our Ball Pit mall world."]];
+$("gameNames").innerHTML=GN.map(g=>`<div class="card"><h3>${g[0]}</h3><p>${g[1]}</p></div>`).join("");
+const MN=[["Critter Cards","Aura Cards","Each card shows '+1000 aura'"],["Core Orbs","Rizz Orbs","Upgrade fuel with rizz"],["Graphics Card","GPU-67","the '6-7' meme"],["Copycat (monster)","The Twin","'twin' slang"],["Security Bot","The Clanker","'clanker' = robot joke"],["Gold bar","Sigma Bar","'sigma' = boss"],["Plastic cup","Mid Cup","'mid' = so-so"],["Mythic card","Ohio Card","'only in Ohio' = weird"],["Rage at a wipe","Crashout screen","'crashout' = big meltdown"]];
+$("memeNames").innerHTML=MN.map(m=>`<tr><td>${m[0]}</td><td><b>${m[1]}</b></td><td>${m[2]}</td></tr>`).join("");
+$("coin").innerHTML=CO.map(x=>`<tr><td>${x[0]}</td><td class="n">${x[1]}</td></tr>`).join("");
+
+const AB=[["Soft light",1],["Battery saver",1],["Stamina +5%",1],["Faster pick-up (Common–Uncommon)",1],["Hoot warning",2],["Sell +5%",2],["Vent warning",2],["Faster item use",2],["Team rare hint",3]];
+$("abil").innerHTML=AB.map(a=>`<div class="card" style="padding:12px"><b>${a[0]}</b><p>costs ${a[1]} point${a[1]>1?"s":""}</p></div>`).join("");
+const BUD=[2,3,4,6,8,10];
+$("budget").innerHTML=BUD.map((b,i)=>`<div class="card" style="padding:12px;border-color:${T[i][1]}">${pill(i)}<div class="big" style="font-size:30px;margin-top:6px">${b} points</div></div>`).join("");
+const P=[["Dust Bunny",0,["Soft light","Faster pick-up (Common–Uncommon)"]],["Sock Ghost",0,["Stamina +5%","Battery saver"]],["Paper Frog",0,["Faster pick-up (Common–Uncommon)","Battery saver"]],["Pebble Snail",0,["Sell +5%"]],
+["Lamp Moth",1,["Soft light","Hoot warning"]],["Bolt Beetle",1,["Battery saver","Faster item use"]],["Mop Pup",1,["Stamina +5%","Vent warning"]],["Button Mouse",1,["Faster pick-up (Common–Uncommon)","Sell +5%"]],
+["Pocket Owl",2,["Hoot warning","Faster item use"]],["Static Cat",2,["Stamina +5%","Battery saver","Hoot warning"]],["Rubber Duckling",2,["Sell +5%","Stamina +5%","Faster pick-up (Common–Uncommon)"]],["Glow Jelly",2,["Soft light","Battery saver","Vent warning"]],
+["Coin Crab",3,["Sell +5%","Faster item use","Faster pick-up (Common–Uncommon)","Soft light"]],["Mirror Bat",3,["Hoot warning","Vent warning","Soft light","Battery saver"]],["Vent Ferret",3,["Vent warning","Hoot warning","Faster item use"]],["Tin Robot",3,["Battery saver","Stamina +5%","Faster item use","Sell +5%"]],
+["Lantern Fox",4,["Team rare hint","Soft light","Hoot warning","Faster item use"]],["Shadow Pup",4,["Team rare hint","Stamina +5%","Faster pick-up (Common–Uncommon)","Sell +5%","Battery saver"]],["Clockwork Owl",4,["Team rare hint","Hoot warning","Vent warning","Soft light"]],["Frost Moth",4,["Soft light","Battery saver","Stamina +5%","Faster pick-up (Common–Uncommon)","Hoot warning","Faster item use"]],
+["Star Duck",5,["Team rare hint","Hoot warning","Soft light","Sell +5%","Faster item use"]],["Mini Mimic",5,["Team rare hint","Faster pick-up (Common–Uncommon)","Faster item use","Vent warning","Battery saver","Stamina +5%"]],["Ember Phoenix",5,["Soft light","Stamina +5%","Battery saver","Faster pick-up (Common–Uncommon)","Hoot warning","Faster item use","Sell +5%"]],["Night Crow",5,["Team rare hint","Hoot warning","Sell +5%","Vent warning","Soft light"]]];
+const cost=n=>AB.find(a=>a[0]===n)[1];
+$("petTitle").textContent="Pets ("+P.length+")";
+$("pets").innerHTML=P.map(p=>{const used=p[2].reduce((s,a)=>s+cost(a),0);return `<div class="item" style="border-left-color:${T[p[1]][1]}"><div><b>${p[0]}</b>${pill(p[1])}<small>${p[2].join(" · ")}</small><div class="pts" aria-hidden="true">${Array.from({length:BUD[p[1]]},(_,k)=>`<i style="background:${k<used?T[p[1]][1]:"var(--line)"}"></i>`).join("")}</div></div></div>`}).join("");
+const K=[["Night Guard",0],["Raincoat Kid",0],["Hoodie",0],["Pajamas",0],["Delivery Rider",1],["Janitor",1],["Chef",1],["Lifeguard",1],["Hazmat",2],["Scientist",2],["Firefighter",2],["Pilot",2],["Knight",3],["Astronaut",3],["Ninja",3],["Pirate",3],["Mummy Wrap",4],["Robot Suit",4],["Samurai",4],["Deep-sea Diver",4],["Golden Duck Suit",5],["Crystal Armour",5],["Ghost King",5],["Neon Rider",5]];
+const W=[["Paper Plane",0],["Leaf",0],["Moth",1],["Feather",1],["Bat",2],["Butterfly",2],["Circuit",3],["Crow",3],["Neon",4],["Holo",4],["Dragon",4],["Angel",5],["Galaxy",5],["Phoenix Flame",5]];
+const chip=(n,t)=>`<div class="item" style="border-left-color:${T[t][1]};padding:10px"><div><b>${n}</b>${pill(t)}</div></div>`;
+$("skinTitle").textContent="Skins ("+K.length+")";$("wingTitle").textContent="Wings ("+W.length+")";
+const DC=[["Doormat",0],["Plain rug",0],["Poster wall",0],["Bean bag",1],["Arcade carpet",1],["Fairy lights",1],["Brick wallpaper",1],["Neon sign",2],["Fish tank",2],["Station skin: Wood",2],["Station skin: Retro",3],["Duck pond",3],["Lava lamp set",3],["Station skin: Chrome",4],["Starry ceiling",4],["Golden throne",5],["Station skin: Holo",5]];
+$("decTitle").textContent="Hideout decor ("+DC.length+")";$("decor").innerHTML=DC.map(k=>chip(k[0],k[1])).join("");
+$("skins").innerHTML=K.map(k=>chip(k[0],k[1])).join("");$("wings").innerHTML=W.map(w=>chip(w[0],w[1])).join("");
+
+const face=c=>`<svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="${c}" opacity=".16"/><path d="M14 52V30a18 18 0 0 1 36 0v22l-6-5-6 5-6-5-6 5-6-5z" fill="${c}" opacity=".85"/><circle cx="26" cy="30" r="4" fill="#110d17"/><circle cx="38" cy="30" r="4" fill="#110d17"/></svg>`;
+const MG={"Tracker Dog":0,"Slime Bucket":0,"Cart Ghost":0,"Bubble Blob":0,"Security Bot":0,"Janitor":1,"Sleepwalker":1,"Mimic":1,"Copycat":1,"Hide-and-Seek Kid":1,"Vent Crawler":2,"Paint Phantom":2,"Music Box":2,"Collector":2};
+const mcard=(m,boss)=>{const g=MG[m[0]],wind=g!==undefined&&g<2,lab=boss?"Boss":g===undefined?"Special rule":T[g][0],col=boss?"var(--exit)":g===undefined?"var(--c5)":T[g][1];return `<div class="card mon">${face(m[6])}<div><h3>${m[0]}</h3><span class="tier" style="background:${col}">${lab}</span><p><span class="rule">Rule:</span> ${m[1]}</p><p><span class="dodge">Survive:</span> ${m[2]}</p><div class="stats"><span class="tag">Hit ${m[3]}</span><span class="tag">Speed ${m[4]}</span><span class="tag">Stun: ${m[5]}</span><span class="tag" style="box-shadow:inset 0 0 0 2px ${wind?"var(--c1)":"var(--line)"}">Ghost wind: ${wind?"yes":"no"}</span></div></div></div>`};
+const M=[["Mannequin","Moves only when nobody is looking at it.","Keep one teammate's eyes on it.",35,"fast","look at it","#a7b0ba"],
+["Janitor","Hunts noise. Running and Loud items pull him in.","Walk, throw a cup the other way.",25,"14 → 22","2 hits","#4c95ff"],
+["Vent Crawler","Grabs anyone standing still near a vent.","Keep moving past vents.",30,"lunge","1 hit","#4fd27a"],
+["Magpie","Neutral and pet-like until someone holds a Shiny item. Then it hunts them. Can't be stunned, huge health.","Foil sheet, Glow stick decoy, or drop it.","60 (2 hits, ignores vests)","fast flyer","never","#b06bff"],
+["Name Writer","Sees your name tag for 3 s → 40 s countdown. At 0 it hits for 60%.","Sticky notes, or tear the page at a shrine.","60% HP at 0 s","slow","none","#ff4f7b"],
+["Collector","Stone-glove giant. Hunts whoever carries an orb.","Pass the orb to a teammate.",50,"10","4 hits","#ffb627"],
+["Lights-Out","Only moves in the dark.","Torch on, Matches, flip a Fuse box.",40,"fast in dark","torch beam","#eef3ff"],
+["Mimic","Pretends to be loot.","Scan it or poke it first.",30,"jump","1 hit","#4fd27a"],
+["Copycat","Looks like one of your teammates.","Ask for the chalk team sign.",35,"16","2 hits","#4c95ff"],
+["Tracker Dog","Follows footprints.","Perfume, or cross water.",20,"22","2 hits","#a7b0ba"],
+["Bubble Blob","Splits in two when you hit it.","Don't hit it. Walk around.",15,"8","splits!","#4fd27a"],
+["Sleepwalker","Hunts movement only when its wake meter fills.","Move slowly past it.",30,"18","2 hits","#4c95ff"],
+["Music Box","When the tune plays, anyone moving gets hit.","Freeze until it stops.",40,"none","3 hits","#ffb627"],
+["Cart Ghost","Rolls in straight lines down aisles.","Step to the side.",25,"30 straight","1 hit","#a7b0ba"],
+["Paint Phantom","Invisible except its footprints.","Listen for drips, watch the floor.",30,"16","2 hits","#ff4f7b"],
+["Hide-and-Seek Kid","Counts to 10, then searches.","Hide in lockers or under tables.",30,"16","2 hits","#eef3ff"],
+["Slime Bucket","Leaves a slippery trail.","Jump over the trail.",20,"10","1 hit","#4fd27a"],
+["Security Bot","Camera cone; spotted = alarm calls others.","Stay out of the red cone.",20,"12","3 hits","#ff4d4d"],
+["Balloon Head","Touch its balloons → loud pop wakes everything.","Give it space.",0,"slow","don't","#b06bff"]];
+$("monTitle").textContent="Monsters ("+M.length+")";
+$("mons").innerHTML=M.map(m=>mcard(m,false)).join("");
+const B=[["Night Manager","Mall: patrols near the van in the last 2 minutes.","Leave early or distract with noise.",60,"20","8 hits","#ff4d4d"],
+["Block Golem","Block World: breaks walls in a straight line toward noise.","Zig-zag; it can't turn fast.",70,"12","10 hits","#4fd27a"],
+["Tow Truck","Crime City: drives the roads, lights find you.","Stay on rooftops and alleys.",65,"34 on roads","none","#ffb627"],
+["Butler","Mansion: locks doors behind you one by one.","Keep a key or Chewing gum the door.",50,"16","6 hits","#b06bff"],
+["Head Nurse","Hospital: hunts anyone who talks or runs.","Walk and whisper. Voice chat counts!",60,"18","6 hits","#eef3ff"],
+["Foreman Bot","Toy Factory: belts speed up when it's angry.","Break its 3 control panels.",55,"14","panels","#4c95ff"]];
+$("boss").innerHTML=B.map(m=>mcard(m,true)).join("");
+const IN=[["Loudspeaker","Talk and the whole map hears you, monsters too. Great for teamwork, risky for everyone.","var(--c4)"],["Power Core","The map's power source (Rare). Take it and the lights die: Rampage mode, monsters +25% damage and faster until you leave.","var(--exit)"],["Fuse box","Turns a dark zone's lights back on (needs a Fuse).","var(--c2)"],["Lockers and tables","Hide from Hide-and-Seek Kid and others. Some monsters check them.","var(--c0)"],["Alarm button","Calls every monster to one spot for 15 s. Use it to clear the path.","var(--c5)"],["Vending machine","Spend Cash mid-run for a snack or AA battery.","var(--c1)"],["Security monitor","See 3 camera views of the floor for 10 s.","var(--c3)"],["Safe exit door","On every floor: leave now with your bag, run saved.","var(--c1)"]];
+$("inter").innerHTML=IN.map(x=>`<div class="card" style="border-top:6px solid ${x[2]}"><h3>${x[0]}</h3><p>${x[1]}</p></div>`).join("");
+const ST=["$500","Bandage ×3","AA ×3","Common card","$1,000","Free revive","Common orb ×2","Uncommon card","$2,000","Floor Pass","Med kit ×2","Rare orb","Pack ticket","5 Neon Coin","Season skin"];
+$("streak").innerHTML=ST.map((x,i)=>`<div class="card" style="padding:10px;${i===14?"border-color:var(--c4)":""}"><b>Day ${i+1}</b><p>${x}</p></div>`).join("");
+
+const MP=[["Mall After Hours","Shops, escalators, ball pit (link to our other game)","#4c95ff"],["Block World","Cube-style overworld, then down into a cave mansion","#4fd27a"],["Crime City","Open city at night: banks, garages, rooftops","#ffb627"],["Haunted Mansion","Rooms that lock behind you","#b06bff"],["Night Hospital","Long halls, lifts, flickering lights","#eef3ff"],["Toy Factory","Conveyor belts, giant toys","#ff4f7b"],["Space Station","Low gravity, airlocks","#4c95ff"],["Subway Line","Moving trains, tunnels","#a7b0ba"],["Old School","Classrooms, gym, lockers","#ffb627"],["Snow Lab","Ice floors slide you around","#eef3ff"]];
+$("mapGrid").innerHTML=MP.map(m=>`<div class="card" style="border-top:6px solid ${m[2]}"><h3>${m[0]}</h3><p>${m[1]}</p></div>`).join("");
+}
+</script>
+</body>
+</html>
