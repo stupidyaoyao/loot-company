@@ -1,0 +1,1118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>Loot Company: ready monsters in 3D</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Luckiest+Guy&family=Nunito:wght@600;800&display=swap">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0E1324;color:#1B1F3B;font-family:Nunito,system-ui,sans-serif;font-weight:600;overflow:hidden}
+#stage{position:fixed;inset:0}
+canvas{display:block;touch-action:none}
+.top{position:fixed;left:0;right:0;top:0;padding:12px 14px 0;display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.top>*{pointer-events:auto}
+h1{margin:0;font-family:'Luckiest Guy',system-ui,sans-serif;font-weight:400;font-size:26px;line-height:1;color:#FFC531;-webkit-text-stroke:1.5px #1B1F3B;paint-order:stroke fill;text-shadow:0 3px 0 #1B1F3B;letter-spacing:.5px}
+h1 small{color:#fff;font-size:18px}
+.row{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.row::-webkit-scrollbar{display:none}
+button{flex:none;font:inherit;font-weight:800;font-size:14px;color:#1B1F3B;background:#fff;border:2.5px solid #1B1F3B;border-radius:99px;padding:6px 13px;box-shadow:0 3px 0 #1B1F3B;cursor:pointer}
+button[aria-pressed="true"]{background:#00A2FF;color:#fff}
+.fin button[aria-pressed="true"]{background:#3BD16F}
+.sty button[aria-pressed="true"]{background:#FFC531;color:#1B1F3B}
+.card{position:fixed;left:12px;right:12px;bottom:12px;max-width:560px;margin:0 auto;background:#fff;border:3px solid #1B1F3B;border-radius:18px;box-shadow:0 5px 0 #1B1F3B;padding:11px 14px}
+.card b{font-size:17px;font-weight:800}
+.card p{margin:3px 0 0;font-size:14px;line-height:1.4;color:#4A5275}
+.tag{display:inline-block;font-size:12px;font-weight:800;border:2px solid #1B1F3B;border-radius:99px;padding:1px 8px;margin-left:6px;vertical-align:2px}
+.hint{align-self:flex-start;font-size:12px;color:#C9D3EA;background:#1B1F3BCC;border-radius:99px;padding:4px 10px;pointer-events:none}
+#err{display:none;position:fixed;inset:0;place-items:center;color:#fff;text-align:center;padding:30px}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div class="top">
+  <h1>LOOT COMPANY <small>· ready monsters</small></h1>
+  <div class="row sty" role="group" aria-label="Group"></div>
+  <div class="row mon" role="group" aria-label="Monster"></div>
+  <div class="row fin" role="group" aria-label="Finish"></div>
+  <div class="hint">Drag to spin · pinch to zoom</div>
+</div>
+<div class="card" id="card"></div>
+<div id="err">The 3D view needs an internet connection the first time it opens.</div>
+
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+
+
+// ---------- scene ----------
+const stage=document.getElementById('stage');
+let renderer;
+try{renderer=new THREE.WebGLRenderer({antialias:true});}catch(e){document.getElementById('err').style.display='grid';throw e}
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x141B30);
+scene.fog=new THREE.Fog(0x141B30,30,70);
+const cam=new THREE.PerspectiveCamera(40,1,0.1,200);
+const ctl=new OrbitControls(cam,renderer.domElement);
+ctl.enableDamping=true; ctl.enablePan=false; ctl.minDistance=6; ctl.maxDistance=40;
+ctl.maxPolarAngle=Math.PI*0.52; ctl.autoRotate=true; ctl.autoRotateSpeed=0.8;
+renderer.domElement.addEventListener('pointerdown',()=>{ctl.autoRotate=false});
+
+scene.add(new THREE.HemisphereLight(0xBFD4FF,0x2A2230,0.9));
+const key=new THREE.DirectionalLight(0xFFF4E0,1.6); key.position.set(6,14,9); key.castShadow=true;
+key.shadow.mapSize.set(1024,1024); Object.assign(key.shadow.camera,{left:-14,right:14,top:14,bottom:-4}); scene.add(key);
+const rim=new THREE.DirectionalLight(0x19B3B3,0.8); rim.position.set(-8,6,-8); scene.add(rim);
+
+// mall floor + wall with stripes + fluoro tubes
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(80,40),new THREE.MeshStandardMaterial({color:0xC9C2B4,roughness:0.85}));
+floor.rotation.x=-Math.PI/2; floor.receiveShadow=true; scene.add(floor);
+const grid=new THREE.GridHelper(80,40,0xA79F90,0xA79F90); grid.position.y=0.01; grid.material.opacity=.35; grid.material.transparent=true; scene.add(grid);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(80,16),new THREE.MeshStandardMaterial({color:0xE9EEF4,roughness:0.9}));
+wall.position.set(0,8,-9); wall.receiveShadow=true; scene.add(wall);
+for(const [y,c] of [[2.2,0xFF7A1A],[1.6,0x19B3B3]]){const s=new THREE.Mesh(new THREE.BoxGeometry(80,0.4,0.1),new THREE.MeshStandardMaterial({color:c}));s.position.set(0,y,-8.95);scene.add(s)}
+for(const x of [-10,0,10]){const t=new THREE.Mesh(new THREE.BoxGeometry(5,0.25,0.5),new THREE.MeshBasicMaterial({color:0xF4F8FF}));t.position.set(x,11,-6);scene.add(t)}
+
+// ---------- builders ----------
+const M=(c,o={})=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:fin?0.45:0.7,metalness:0},o));
+const EYE=c=>new THREE.MeshStandardMaterial({color:c,emissive:c,emissiveIntensity:2.2});
+const smooth=()=>FIN[fin].id==='mesh';
+function box(g,w,h,d,c,x,y,z,o){
+  const r=Math.min(w,h,d)*0.22;
+  const geo=smooth()?new RoundedBoxGeometry(w,h,d,3,r):new THREE.BoxGeometry(w,h,d);
+  return add(g,geo,o&&o.mat||M(c),x,y,z,o);
+}
+function ball(g,r,c,x,y,z,o){return add(g,new THREE.SphereGeometry(r,smooth()?32:16,smooth()?24:12),o&&o.mat||M(c),x,y,z,o)}
+function cyl(g,r,h,c,x,y,z,o){return add(g,new THREE.CylinderGeometry(o&&o.r2!==undefined?o.r2:r,r,h,smooth()?32:12),o&&o.mat||M(c),x,y,z,o)}
+function cone(g,r,h,c,x,y,z,o){return add(g,new THREE.ConeGeometry(r,h,smooth()?24:4),o&&o.mat||M(c),x,y,z,o)}
+function add(g,geo,mat,x,y,z,o={}){
+  const m=new THREE.Mesh(geo,mat); m.position.set(x,y,z); m.castShadow=true; m.receiveShadow=true;
+  if(o.rx)m.rotation.x=o.rx; if(o.ry)m.rotation.y=o.ry; if(o.rz)m.rotation.z=o.rz; if(o.s)m.scale.set(...o.s);
+  g.add(m); return m;
+}
+function pivot(g,x,y,z){const p=new THREE.Group();p.position.set(x,y,z);g.add(p);return p}
+function glowEyes(g,c,x1,x2,y,z,r){
+  ball(g,r,0,x1,y,z,{mat:EYE(c)}); ball(g,r,0,x2,y,z,{mat:EYE(c)});
+  const l=new THREE.PointLight(c,smooth()?3:2,4,2); l.position.set(0,y,z+0.6); g.add(l);
+}
+
+// props
+function mop(g,c){ // returns group held at hand
+  const p=new THREE.Group(); cyl(p,0.09,4.2,0x8A7B5A,0,-0.4,0); box(p,1.1,0.35,0.5,c.acc,0,-2.5,0);
+  if(smooth()) for(let i=-4;i<=4;i++) cyl(p,0.05,0.5,0xD9CDA0,i*0.12,-2.85,0.1*(i%2));
+  g.add(p); return p;
+}
+function orbBox(g){
+  const p=new THREE.Group(); box(p,1.1,1.1,0.6,0xA0A7B4,0,0,0);
+  [[0x00A2FF,-0.25,0.2],[0xFF4B7B,0.25,0.2],[0x3BD16F,0,-0.25]].forEach(([c,x,y])=>ball(p,0.17,0,x,y,0.32,{mat:EYE(c)}));
+  g.add(p); return p;
+}
+
+// ---------- monsters v2 ----------
+const TRANS=(c,o=.82)=>new THREE.MeshStandardMaterial({color:c,roughness:.25,metalness:0,transparent:true,opacity:o,emissive:c,emissiveIntensity:.15});
+function windKey(g,x,y,z,ry){ // wind-up key, spins
+  const k=pivot(g,x,y,z); k.rotation.y=ry||0; const s=pivot(k,0,0,0);
+  cyl(s,0.08,0.6,0xC9A227,0,0,-0.3,{rx:Math.PI/2}); box(s,0.9,0.35,0.1,0xC9A227,0,0,-0.65); ball(s,0.14,0xC9A227,-0.45,0,-0.65); ball(s,0.14,0xC9A227,0.45,0,-0.65);
+  return s;
+}
+function toyFace(h,z,y,eye,{patch=false,grin=0xFFFFFF,gold=false}={}){
+  if(patch){ ball(h,0.5,0xFFFFFF,0.6,y,z-0.15); ball(h,0.2,0x1B1F3B,0.58,y-0.05,z+0.25); box(h,0.9,0.75,0.1,0x1B1F3B,-0.6,y,z+0.02); box(h,2.9,0.12,0.06,0x1B1F3B,0,y+0.35,z+0.02,{rz:-0.25}); }
+  else for(const x of [-0.62,0.62]){ ball(h,0.44,0xFFFFFF,x,y,z-0.12); ball(h,0.18,0x1B1F3B,x*0.94,y-0.05,z+0.24); }
+  box(h,1.6,0.38,0.1,0x1B1F3B,0,y-0.85,z+0.01);
+  [-0.5,-0.17,0.17,0.5].forEach((x,i)=>box(h,0.24,0.2,0.06,gold&&i===2?0xFFC531:grin,x,y-0.76,z+0.06));
+  const l=new THREE.PointLight(eye,1.2,4,2); l.position.set(0,y,z+0.9); h.add(l);
+}
+function stitches(h,y,z,n=7,w=0.34){ for(let i=0;i<n;i++) box(h,0.07,0.32,0.05,0x1B1F3B,(i-(n-1)/2)*w,y,z,{rz:i%2?0.35:-0.35}); }
+function tricorn(h,y,s=1){
+  const t=pivot(h,0,y,0); t.scale.setScalar(s);
+  cyl(t,0.85,0.7,0x1B1F3B,0,0.35,0);
+  for(let i=0;i<3;i++){ const a=i*Math.PI*2/3+Math.PI/2; box(t,1.9,0.55,0.18,0x1B1F3B,Math.cos(a)*0.85,0.3,Math.sin(a)*0.85,{ry:-a+Math.PI/2,rx:-0.35}); box(t,1.9,0.08,0.2,0xFFC531,Math.cos(a)*0.85,0.58,Math.sin(a)*0.85,{ry:-a+Math.PI/2,rx:-0.35}); }
+  return t;
+}
+function hook(g,x,y,z){ cyl(g,0.12,0.6,0x8A8F99,x,y,z); add(g,new THREE.TorusGeometry(0.3,0.08,8,smooth()?24:8,Math.PI*1.3),M(0xC9CED6,{metalness:.8,roughness:.3}),x+0.15,y-0.5,z,{ry:Math.PI/2}); }
+
+// --- Squeak: tiny mouse ---
+function squeakB(){
+  const g=new THREE.Group(), p={anim:'scurry'}, fur=0x8A8296, pink=0xF2A7B8;
+  const b=pivot(g,0,0,0); p.body=b;
+  ball(b,0.75,fur,0,0.75,0,{s:[1,0.85,1.25]});
+  if(smooth()) for(let i=0;i<26;i++){const a=i*2.4,yy=0.45+(i%5)*0.15; cone(b,0.06,0.22,0x6E677A,Math.cos(a)*0.7,yy,Math.sin(a)*0.85,{rz:-Math.cos(a)*1.3,rx:Math.sin(a)*1.3});}
+  p.head=pivot(b,0,1.15,0.7);
+  ball(p.head,0.55,fur,0,0,0);
+  cone(p.head,0.28,0.6,fur,0,-0.1,0.55,{rx:Math.PI/2}); ball(p.head,0.09,0x1B1F3B,0,-0.1,0.86);
+  // big uneven ears, one torn
+  for(const [x,s,tor] of [[-0.55,1,false],[0.6,1.15,true]]){ const e=pivot(p.head,x,0.5,-0.1); e.rotation.z=x<0?0.35:-0.35;
+    cyl(e,0.48*s,0.1,fur,0,0,0,{rx:Math.PI/2}); cyl(e,0.34*s,0.12,pink,0,0,0.02,{rx:Math.PI/2}); if(tor) box(e,0.25,0.25,0.2,0x141B30,0.38*s,0.32*s,0,{rz:0.7}); }
+  glowEyes(p.head,0xFFE066,-0.22,0.22,0.12,0.45,0.14);
+  if(smooth()) for(const sd of [-1,1]) for(const dy of [-0.05,0.05]) cyl(p.head,0.012,0.8,0xE9EEF4,sd*0.45,-0.12+dy,0.65,{rz:Math.PI/2+sd*dy*3});
+  // paws holding a shiny coin
+  ball(b,0.16,pink,-0.3,0.55,0.95); ball(b,0.16,pink,0.3,0.55,0.95);
+  cyl(b,0.28,0.08,0xFFC531,0,0.62,1.1,{rx:Math.PI/2,mat:new THREE.MeshStandardMaterial({color:0xFFC531,metalness:.9,roughness:.2,emissive:0x664400})});
+  for(const x of [-0.4,0.4]) ball(b,0.18,pink,x,0.12,0.5,{s:[1,0.6,1.5]});
+  // long curly tail
+  p.tail=pivot(b,0,0.5,-0.85); for(let i=0;i<10;i++){const t=i/9; ball(p.tail,0.08-0.04*t,pink,Math.sin(t*4)*0.4,t*0.9,-t*1.4);}
+  return {g,p};
+}
+function squeakC(){
+  const g=new THREE.Group(), p={anim:'scurry'}, tin=0xB7C0CF;
+  const b=pivot(g,0,0,0); p.body=b;
+  for(const x of [-0.45,0.45]) for(const z of [-0.4,0.4]) cyl(b,0.16,0.12,0x1B1F3B,x,0.16,z,{rz:Math.PI/2});
+  box(b,1.1,0.7,1.2,tin,0,0.6,0);
+  p.head=pivot(b,0,1.0,0.1);
+  box(p.head,1.5,1.3,1.3,tin,0,0.55,0);
+  for(const x of [-0.75,0.75]){ cyl(p.head,0.42,0.1,tin,x,1.3,-0.1,{rx:Math.PI/2}); cyl(p.head,0.28,0.12,0xF2A7B8,x,1.3,-0.08,{rx:Math.PI/2}); }
+  const h=pivot(p.head,0,0.55,0); h.scale.setScalar(0.48); toyFace(h,1.4,0.35,0xFFE066);
+  ball(p.head,0.12,0xFF4B7B,0,0.35,0.7);
+  p.key=windKey(b,0,0.75,-0.6);
+  p.tail=pivot(b,0,0.45,-0.6); for(let i=0;i<8;i++){const t=i/7; cyl(p.tail,0.04,0.25,0x1B1F3B,0,Math.sin(t*3)*0.3,-t*1.2,{rx:Math.PI/2});}
+  return {g,p};
+}
+
+// --- Captain Barnacle: cursed pirate ---
+function captainB(){
+  const g=new THREE.Group(), p={anim:'sway'}, coat=0x24434A, face=0xBFE3C8, weed=0x3E7B4F;
+  // peg leg + boot
+  cyl(g,0.2,2.3,0x8A6A45,0.55,1.15,0,{r2:0.12}); box(g,0.7,1.6,0.8,0x2A1E1A,-0.55,0.8,0.05);
+  const body=pivot(g,0,2.3,0); body.rotation.x=0.12;
+  cyl(body,1.25,3.2,coat,0,1.2,0,{r2:0.9});
+  box(body,2.0,0.25,1.1,0x5B3A1E,0,0.6,0.35);
+  ball(body,0.12,0xFFC531,0,0.6,0.92);
+  // barnacles
+  for(let i=0;i<(smooth()?18:9);i++){const a=i*2.1,yy=-0.1+(i%6)*0.5; ball(body,0.12+0.05*(i%3),0xD7D1C2,Math.cos(a)*1.05,yy,Math.sin(a)*1.05);}
+  p.head=pivot(body,0,3.0,0.1);
+  ball(p.head,0.85,face,0,0.6,0,{s:[1,1.1,1]});
+  glowEyes(p.head,0x3BFFB0,-0.3,0.3,0.75,0.72,0.14);
+  // seaweed beard
+  for(let i=0;i<(smooth()?11:6);i++){const x=(i/((smooth()?11:6)-1)-0.5)*1.2; const len=1+((i*37)%5)*0.25; cyl(p.head,0.07,len,weed,x,0.1-len/2,0.55+Math.abs(x)*-0.3,{rx:0.15});}
+  tricorn(p.head,1.25,1.15);
+  // arms: hook + lantern
+  p.aL=pivot(body,-1.25,2.3,0); box(p.aL,0.6,2.2,0.6,coat,0,-1.0,0); hook(p.aL,0,-2.3,0);
+  p.aR=pivot(body,1.25,2.3,0); box(p.aR,0.6,2.2,0.6,coat,0,-1.0,0);
+  cyl(p.aR,0.05,0.5,0x1B1F3B,0,-2.35,0.2); box(p.aR,0.5,0.6,0.5,0x5B3A1E,0,-2.85,0.2); ball(p.aR,0.2,0,0,-2.85,0.2,{mat:EYE(0x00A2FF)});
+  const ll=new THREE.PointLight(0x00A2FF,2,5,2); ll.position.set(0,-2.85,0.6); p.aR.add(ll);
+  if(smooth()){ box(body,2.6,0.2,0.2,0xFFC531,0,2.6,0); for(let i=0;i<6;i++) ball(body,0.06,0xFFC531,0.25*(i%2?1:-1),2.2-i*0.3,0.95); }
+  return {g,p};
+}
+function captainC(){
+  const g=new THREE.Group(), p={anim:'sway'}, wood=0x9B6B43, red=0xB33A3A;
+  cyl(g,0.18,1.4,0x8A6A45,0.4,0.7,0); box(g,0.6,1.4,0.6,0x1B1F3B,-0.4,0.7,0);
+  box(g,1.8,1.4,1.2,red,0,2.0,0); box(g,1.9,0.2,1.25,0x5B3A1E,0,1.5,0);
+  p.aL=pivot(g,-1.15,2.5,0); box(p.aL,0.5,1.2,0.5,red,0,-0.55,0); hook(p.aL,0,-1.25,0);
+  p.aR=pivot(g,1.15,2.5,0); box(p.aR,0.5,1.2,0.5,red,0,-0.55,0);
+  // treasure chest backpack with orb
+  box(g,1.4,1.0,0.8,0x7A5230,0,2.1,-0.95); box(g,1.45,0.12,0.85,0xFFC531,0,2.45,-0.95); ball(g,0.3,0,0,2.75,-0.95,{mat:EYE(0x9B5CFF)});
+  p.head=pivot(g,0,2.7,0);
+  box(p.head,2.9,2.6,2.6,wood,0,1.3,0);
+  toyFace(p.head,1.32,1.55,0xFFE066,{patch:true,gold:true});
+  if(smooth()) stitches(p.head,0.25,1.31);
+  tricorn(p.head,2.6,1.6);
+  return {g,p};
+}
+
+// --- The Lanky: very tall stalker ---
+function lankyB(){
+  const g=new THREE.Group(), p={anim:'stiff'}, skin=0xD8CFC2, joint=0xB9A38B;
+  for(const x of [-0.55,0.55]){ box(g,0.35,3.4,0.35,skin,x,1.7,0); if(smooth()) ball(g,0.3,joint,x,3.45,0); box(g,0.35,3.6,0.35,skin,x,5.2,0); box(g,0.55,0.2,0.9,skin,x,0.1,0.2); }
+  const body=pivot(g,0,7,0); body.rotation.x=0.18;
+  box(body,1.2,0.6,0.6,skin,0,0.3,0); box(body,0.8,2.6,0.5,skin,0,1.9,0); box(body,1.7,0.6,0.6,skin,0,3.3,0);
+  if(smooth()) for(let i=0;i<5;i++) box(body,0.9,0.06,0.52,joint,0,1.0+i*0.4,0);
+  p.head=pivot(body,0,3.6,0.15);
+  cyl(p.head,0.15,0.8,skin,0,0.3,0);
+  ball(p.head,0.5,skin,0,1.05,0,{s:[0.85,1.25,0.85]});
+  glowEyes(p.head,0xFF4B4B,-0.15,0.15,1.15,0.4,0.07);
+  for(const sd of [-1,1]){ const a=pivot(body,sd*0.95,3.4,0); a.rotation.z=sd*0.08; a.rotation.x=-0.1;
+    box(a,0.28,3.2,0.28,skin,0,-1.6,0); if(smooth()) ball(a,0.24,joint,0,-3.2,0); box(a,0.26,3.0,0.26,skin,0,-4.7,0);
+    for(let f=0;f<3;f++) box(a,0.08,0.9,0.08,skin,(f-1)*0.1,-6.6,0.05);
+    if(sd<0)p.aL=a; else p.aR=a; }
+  return {g,p};
+}
+function lankyC(){
+  const g=new THREE.Group(), p={anim:'stiff'}, wd=0xD9B98A, jn=0xB08A5A;
+  const seg=(par,x,y0,len,n,r)=>{ for(let i=0;i<n;i++){ const yy=y0-i*len/n; cyl(par,r,len/n*0.8,wd,x,yy-len/n*0.4,0); ball(par,r*1.15,jn,x,yy-len/n*0.9,0);} };
+  const body=pivot(g,0,0,0);
+  seg(body,-0.6,6.6,6.5,3,0.28); seg(body,0.6,6.6,6.5,3,0.28);
+  ball(body,0.55,jn,0,6.9,0); cyl(body,0.55,2.6,wd,0,8.4,0,{r2:0.8}); ball(body,0.4,jn,0,9.85,0);
+  for(const sd of [-1,1]){ const a=pivot(body,sd*1.05,9.5,0); seg(a,0,0,5.6,3,0.22); if(sd<0)p.aL=a; else p.aR=a; }
+  p.head=pivot(body,0,10.1,0);
+  box(p.head,1.6,1.6,1.5,wd,0,0.8,0);
+  glowEyes(p.head,0xFF4B4B,-0.35,0.35,0.95,0.78,0.16);
+  box(p.head,0.8,0.08,0.06,0x1B1F3B,0,0.45,0.76); stitches(p.head,0.45,0.77,5,0.17);
+  p.key=windKey(body,0,8.4,-0.6);
+  return {g,p};
+}
+
+// --- Mop Gloop: wide slime janitor ---
+function gloopB(){
+  const g=new THREE.Group(), p={anim:'blob'}, sl=0x3BD1A8;
+  add(g,new THREE.CylinderGeometry(3.2,3.2,0.05,smooth()?48:16),TRANS(sl,.45),0,0.03,0);
+  const b=pivot(g,0,0,0); p.body=b;
+  ball(b,1.6,0,0,1.3,0,{s:[1.5,0.95,1.3],mat:TRANS(sl)});
+  ball(b,0.9,0,0,2.6,0.2,{s:[1.2,1,1.1],mat:TRANS(sl)});
+  if(smooth()) for(let i=0;i<10;i++){const a=i*0.63; ball(b,0.18+0.06*(i%3),0,Math.cos(a)*2.3,0.35,Math.sin(a)*2.0,{mat:TRANS(sl)});}
+  // eyes floating inside the slime
+  p.head=pivot(b,0,2.7,0.6); glowEyes(p.head,0xFFE066,-0.35,0.35,0.1,0.45,0.2); ball(p.head,0.08,0x1B1F3B,-0.35,0.1,0.65); ball(p.head,0.08,0x1B1F3B,0.35,0.1,0.65);
+  // bucket hat + mop strand hair
+  cyl(b,0.75,0.9,0x8A8F99,0.25,3.65,0,{r2:0.6,rz:-0.25}); cyl(b,0.04,1.1,0x1B1F3B,0.25,3.8,0.6,{rz:Math.PI/2});
+  for(let i=0;i<(smooth()?14:7);i++){const a=i*0.9; cyl(b,0.07,0.8,0xE8DDB5,Math.cos(a)*0.7,3.1,Math.sin(a)*0.6,{rz:Math.cos(a)*0.6,rx:-Math.sin(a)*0.6});}
+  // mop stuck in side, things floating inside
+  const m=pivot(b,-1.9,1.6,0.3); m.rotation.z=0.5; cyl(m,0.09,4,0x8A7B5A,0,1,0); box(m,1,0.3,0.5,0xE8DDB5,0,3,0);
+  box(b,0.5,0.6,0.1,0xFFC531,0.5,1.0,0.5,{rz:0.3}); ball(b,0.2,0,-0.6,0.9,0.4,{mat:EYE(0x00A2FF)});
+  return {g,p};
+}
+function gloopC(){
+  const g=new THREE.Group(), p={anim:'blob'}, sl=0x3BD1A8, blue=0x2D4E9E;
+  add(g,new THREE.CylinderGeometry(2.4,2.4,0.05,smooth()?48:16),TRANS(sl,.45),0,0.03,0);
+  const b=pivot(g,0,0,0); p.body=b;
+  box(b,2.6,1.4,2.0,blue,0,0.75,0); box(b,2.7,0.2,2.1,0xFFC531,0,1.2,0);
+  p.aL=pivot(b,-1.5,1.3,0); box(p.aL,0.5,1.0,0.5,blue,0,-0.45,0);
+  p.aR=pivot(b,1.5,1.3,0); box(p.aR,0.5,1.0,0.5,blue,0,-0.45,0);
+  const m=mop(p.aR,{acc:0xE8DDB5}); m.position.set(0,-0.9,0.4); m.scale.setScalar(0.7);
+  p.head=pivot(b,0,1.5,0);
+  box(p.head,3.2,2.4,2.6,sl,0,1.2,0,{mat:TRANS(sl,.95)});
+  toyFace(p.head,1.32,1.4,0xFFE066);
+  box(p.head,3.4,0.45,2.8,blue,0,2.55,0); box(p.head,1.8,0.16,1.1,blue,0,2.4,1.8);
+  if(smooth()) for(let i=0;i<6;i++) ball(p.head,0.14,0,-1.4+i*0.55,0.05,1.32,{s:[1,1.8,1],mat:TRANS(sl,.95)});
+  return {g,p};
+}
+
+// --- Orb Titan: boss on a Roblox body ---
+function titanA(){
+  const g=new THREE.Group(), p={anim:'boss'}, sk=0x7A4FB5, suit=0x22356B, gold=0xE0B23A;
+  const r=pivot(g,0,0,0); r.scale.setScalar(2.7);
+  p.lL=pivot(r,-0.5,2,0); box(p.lL,0.95,2,1,suit,0,-1,0); box(p.lL,1.0,0.5,1.1,gold,0,-1.8,0.02);
+  p.lR=pivot(r,0.5,2,0);  box(p.lR,0.95,2,1,suit,0,-1,0); box(p.lR,1.0,0.5,1.1,gold,0,-1.8,0.02);
+  box(r,2,2,1,suit,0,3,0); box(r,2.05,0.5,1.05,gold,0,2.25,0); box(r,1.0,0.9,0.1,gold,0,3.3,0.52);
+  for(const sd of [-1,1]){ const a=pivot(r,sd*1.5,3.9,0); box(a,0.95,2,1,sk,0,-0.95,0); box(a,1.2,0.6,1.2,gold,0,-0.05,0); box(a,1.0,0.45,1.05,gold,0,-1.6,0);
+    if(sd<0)p.aL=a; else p.aR=a; }
+  p.head=pivot(r,0,4,0);
+  if(smooth()) cyl(p.head,0.62,1.2,sk,0,0.65,0); else box(p.head,1.25,1.2,1.2,sk,0,0.65,0);
+  glowEyes(p.head,0x3BFFB0,-0.26,0.26,0.75,0.62,0.11);
+  box(p.head,1.3,0.25,1.3,gold,0,1.15,0);
+  p.crown=pivot(p.head,0,1.75,0);
+  [0x00A2FF,0xFF4B7B,0x3BD16F,0xFFC531,0x9B5CFF].forEach((c,i)=>{const a=i/5*Math.PI*2; ball(p.crown,0.2,0,Math.cos(a)*0.8,0,Math.sin(a)*0.8,{mat:EYE(c)});});
+  const cl=new THREE.PointLight(0xC9A2FF,3,8,2); p.crown.add(cl);
+  return {g,p};
+}
+
+// --- player for scale ---
+function player(){
+  const g=new THREE.Group(), p={anim:'none'};
+  box(g,0.95,2,1,0x3BD16F,-0.5,1,0); box(g,0.95,2,1,0x3BD16F,0.5,1,0);
+  box(g,2,2,1,0x00A2FF,0,3,0); box(g,0.95,2,1,0xF5CD30,-1.5,3,0); box(g,0.95,2,1,0xF5CD30,1.5,3,0);
+  box(g,1.25,1.2,1.2,0xF5CD30,0,4.65,0);
+  box(g,0.14,0.26,0.05,0x1B1F3B,-0.25,4.8,0.61); box(g,0.14,0.26,0.05,0x1B1F3B,0.25,4.8,0.61);
+  return {g,p};
+}
+
+// ================= v3: all board monsters =================
+let fin=0, showPlayer=true, grp=0, cur=0, form=0;
+const FIN=[
+ {name:'Roblox parts (preview)',d:'Built only from Roblox blocks, balls and cylinders: what I build in Studio first.'},
+ {name:'Custom mesh (final)',d:'Smooth shapes and extra details. Made in Blender and imported later.'}];
+const D=(c,o=.82)=>TRANS(c,o);
+function legs2(g,c,h=1.6,gap=0.45,w=0.6){ box(g,w,h,w,c,-gap,h/2,0); box(g,w,h,w,c,gap,h/2,0); }
+
+// ---- A2 sound hunters ----
+function batHound(){const g=new THREE.Group(),p={anim:'sway'},f=0x5E5680,dk=0x3A3452;
+  for(const x of [-0.9,0.9]) for(const z of [-0.8,0.8]) box(g,0.35,1.4,0.35,dk,x,0.7,z);
+  ball(g,1.2,f,0,1.9,0,{s:[1.2,0.8,1.6]});
+  p.head=pivot(g,0,2.4,1.6); ball(p.head,0.75,f,0,0.2,0); box(p.head,0.9,0.25,0.3,dk,0,0.2,0.65);
+  for(const sd of [-1,1]){const e=pivot(p.head,sd*0.75,0.9,0); e.rotation.z=sd*-0.4; cyl(e,1.0,0.15,0x7A72A0,0,0,0,{rx:Math.PI/2}); cyl(e,0.7,0.18,0x2B2740,0,0,0.02,{rx:Math.PI/2});
+    add(e,new THREE.TorusGeometry(0.4,0.07,8,24),EYE(0x7FE7FF),0,0,0.13); if(sd<0)p.aL=e; else p.aR=e;}
+  for(let i=0;i<6;i++) cone(p.head,0.06,0.18,0xFFFFFF,-0.25+i*0.1,-0.05,0.75,{rx:Math.PI});
+  cyl(g,0.08,1.4,f,0,2.1,-1.9,{rx:-0.9}); return {g,p};}
+function micDrop(){const g=new THREE.Group(),p={anim:'sway'};
+  for(let i=0;i<3;i++){const a=i*2.1; cyl(g,0.08,2.2,0x23263A,Math.cos(a)*0.7,1.0,Math.sin(a)*0.7,{rz:Math.cos(a)*0.5,rx:-Math.sin(a)*0.5});}
+  cyl(g,0.12,3,0x8A8F99,0,3.2,0); box(g,1.4,1.4,0.8,0x23263A,0,3.2,0);
+  ['0x3BD16F','0x3BD16F','0xFFC531','0xFF7A1A','0xFF4B4B'].forEach((c,i)=>box(g,0.16,0.2+i*0.18,0.05,+c,-0.4+i*0.2,2.75+(0.2+i*0.18)/2,0.42,{mat:EYE(+c)}));
+  p.head=pivot(g,0,4.9,0); ball(p.head,0.95,0x9AA5B1,0,0,0);
+  if(smooth()) for(let i=0;i<8;i++) add(p.head,new THREE.TorusGeometry(0.96,0.025,6,32),M(0x5B6280),0,0,0,{ry:i*Math.PI/8});
+  else for(let i=-2;i<=2;i++) box(p.head,0.05,1.7,1.95,0x5B6280,i*0.35,0,0);
+  glowEyes(p.head,0xFF4B4B,-0.32,0.32,0.1,0.9,0.13);
+  cyl(g,0.06,2.5,0x1B1F3B,0.9,0.7,-0.2,{rz:-1.2}); return {g,p};}
+
+// ---- A3 vent crawler ----
+function ventCrawler(){const g=new THREE.Group(),p={anim:'sway'},sk=0x4A7A5A;
+  box(g,3.6,0.3,2.4,0x9AA5B1,0,5.2,0); box(g,3.6,1.6,0.3,0x9AA5B1,0,4.5,-1.1);
+  for(let i=0;i<5;i++) box(g,3.2,0.08,0.06,0x5B6280,0,3.9+i*0.28,-0.93);
+  p.head=pivot(g,0,3.6,0.2); ball(p.head,0.9,sk,0,0,0,{s:[1.2,0.9,1]}); glowEyes(p.head,0x3BFFB0,-0.35,0.35,0.15,0.85,0.13);
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2; const t=pivot(p.head,Math.cos(a)*0.7,-0.3,Math.sin(a)*0.6); t.rotation.z=Math.cos(a)*0.6; t.rotation.x=-Math.sin(a)*0.6;
+    for(let k=0;k<4;k++) ball(t,0.2-k*0.03,sk,Math.cos(a)*k*0.25,-0.3-k*0.4,Math.sin(a)*k*0.2);}
+  // grabbed player silhouette
+  const pl=pivot(g,0,0,0.3); box(pl,1.6,1.6,0.8,0x00A2FF,0,2.0,0); box(pl,1,1,1,0xF5CD30,0,3.2,0,{mat:M(0xF5CD30)}); legs2(pl,0x3BD16F,1.2,0.4,0.7);
+  return {g,p};}
+
+// ---- A5 name writer ----
+function nameWriter(){const g=new THREE.Group(),p={anim:'sway'};
+  cyl(g,1.3,4,0x3A2E55,0,2,0,{r2:0.6}); p.head=pivot(g,0,4.3,0); ball(p.head,0.75,0x2A2240,0,0,0); ball(p.head,0.55,0x0B0E1A,0,-0.05,0.3,{s:[1,1,0.6]});
+  glowEyes(p.head,0xFF4B7B,-0.22,0.22,0,0.62,0.09);
+  p.aR=pivot(g,1.1,3.4,0.2); box(p.aR,0.4,1.6,0.4,0x3A2E55,0,-0.7,0.3,{rx:-0.6});
+  box(g,1.4,1.8,0.2,0xF4F6FA,0.9,2.4,1.1,{ry:-0.3}); for(let i=0;i<4;i++) box(g,1,0.06,0.05,0x9AA5B1,0.9,2.9-i*0.3,1.22,{ry:-0.3});
+  cyl(g,0.06,1.3,0x1B1F3B,1.6,3.1,1.2,{rz:-0.6}); ball(g,0.12,0,2.0,3.6,1.2,{mat:EYE(0xFF4B7B)}); return {g,p};}
+
+// ---- A6 Collector: diver helmet captain ----
+function collector(hunt){const g=new THREE.Group(),p={anim:'sway'},coat=0x24434A,brass=0xC9A227;
+  legs2(g,0x1B1F3B,1.6,0.5,0.7); cyl(g,1.2,2.6,coat,0,2.9,0,{r2:1.0}); box(g,2.3,0.25,1.3,0x5B3A1E,0,2.0,0.2);
+  for(let i=0;i<4;i++) ball(g,0.1,brass,0,2.5+i*0.4,1.05);
+  p.head=pivot(g,0,4.3,0); ball(p.head,1.15,brass,0,0.8,0,{mat:M(brass,{metalness:.7,roughness:.35})});
+  for(let i=0;i<6;i++){const a=i/6*Math.PI*2; ball(p.head,0.12,0x8A6A1E,Math.cos(a)*0.75,0.8+Math.sin(a)*0.75,0.85);}
+  if(!hunt){ cyl(p.head,0.65,0.3,0xBFE6FF,0,0.8,1.0,{rx:Math.PI/2,mat:D(0xBFE6FF,.7)}); ball(p.head,0.07,0x1B1F3B,-0.2,0.95,1.13); ball(p.head,0.07,0x1B1F3B,0.2,0.95,1.13); box(p.head,0.35,0.06,0.05,0x1B1F3B,0,0.65,1.15);
+    const wl=pivot(g,-1.2,3.7,0); box(wl,0.55,1.8,0.55,coat,0,-0.8,0); const wr=pivot(g,1.2,3.7,0); box(wr,0.55,1.8,0.55,coat,0,-0.8,0); wr.rotation.z=2.4; ball(wr,0.3,0xBFE3C8,0,-1.8,0); }
+  else { ball(p.head,0.8,0x7A4FB5,0,0.75,0.55,{s:[1,0.95,0.8]}); glowEyes(p.head,0x3BFFB0,-0.3,0.3,0.95,1.15,0.15);
+    for(const [x,y] of [[-0.7,1.5],[0.6,1.6],[0.8,0.2]]) box(p.head,0.5,0.05,0.05,0xE9EEF4,x,y,1.05,{rz:x});
+    for(const sd of [-1,1]) for(let k=0;k<2;k++){const t=pivot(g,sd*1.1,3.6-k*0.6,0.3); for(let i=0;i<7;i++) ball(t,0.22-i*0.022,0x7A4FB5,sd*(i*0.35),-i*0.3+Math.sin(i)*0.2,i*0.1);
+      if(sd<0&&k==0)p.aL=t; if(sd>0&&k==0)p.aR=t;}
+    ball(g,0.35,0,2.6,1.6,0.5,{mat:EYE(0x9B5CFF)}); }
+  return {g,p};}
+
+// ---- A7 goblin ----
+function goblin(){const g=new THREE.Group(),p={anim:'sway'},pu=0x7A4FB5,dk=0x4A2A7A;
+  legs2(g,dk,0.9,0.3,0.4); ball(g,0.85,pu,0,1.5,0,{s:[1,1.05,0.9]});
+  p.head=pivot(g,0,2.3,0.1); ball(p.head,0.9,pu,0,0.35,0,{s:[1.15,0.95,1]});
+  for(const sd of [-1,1]) cone(p.head,0.3,1.4,pu,sd*1.25,0.55,0,{rz:sd*-1.3});
+  glowEyes(p.head,0xFFE066,-0.35,0.35,0.5,0.78,0.15);
+  for(let i=0;i<6;i++) cone(p.head,0.07,0.22,0xFFFFFF,-0.38+i*0.15,0.0,0.85,{rx:Math.PI});
+  p.aR=pivot(g,0.8,1.8,0); box(p.aR,0.3,0.9,0.3,pu,0,-0.4,0); cyl(p.aR,0.04,1.2,0x8A8F99,0,-0.9,0.4,{rx:1.2}); cone(p.aR,0.15,0.25,0x8A8F99,0,-0.65,0.95,{rx:Math.PI/2+1.2});
+  p.aL=pivot(g,-0.8,1.8,0); box(p.aL,0.3,0.9,0.3,pu,0,-0.4,0); return {g,p};}
+
+// ---- A8 mimic + red hood ----
+function chest(){const g=new THREE.Group(),p={anim:'hop'},w=0x9B6B43,gold=0xFFC531;
+  const b=pivot(g,0,0,0); p.body=b; box(b,2,1.2,1.3,w,0,0.6,0); box(b,2.05,0.12,1.35,gold,0,1.2,0); box(b,0.35,0.45,0.1,gold,0,0.75,0.68);
+  box(b,2,0.6,1.3,0xB5814F,0,1.55,0); ball(b,0.25,0xFFFFFF,-0.45,2.0,0.4); ball(b,0.25,0xFFFFFF,0.45,2.0,0.4); ball(b,0.11,0x1B1F3B,-0.43,2.0,0.62); ball(b,0.11,0x1B1F3B,0.47,1.95,0.62);
+  return {g,p};}
+function redHood(){const g=new THREE.Group(),p={anim:'sway'},red=0xB3262E;
+  cone(g,1.2,3.4,red,0,1.7,0); p.head=pivot(g,0,3.2,0); ball(p.head,0.75,red,0,0.2,-0.05); ball(p.head,0.55,0x141B30,0,0.1,0.25,{s:[1,1.1,0.7]});
+  glowEyes(p.head,0xFF4B4B,-0.2,0.2,0.2,0.62,0.08); cone(p.head,0.3,0.7,red,0,0.9,-0.3,{rx:-0.6});
+  p.aR=pivot(g,0.7,2.4,0.2); box(p.aR,0.3,1.0,0.3,red,0,-0.45,0); const bk=pivot(p.aR,0,-1.1,0.3); cyl(bk,0.45,0.5,0x9B6B43,0,0,0); add(bk,new THREE.TorusGeometry(0.42,0.05,6,16,Math.PI),M(0x9B6B43),0,0.25,0);
+  ball(bk,0.12,0,0,0.3,0,{mat:EYE(0xFFC531)}); return {g,p};}
+
+// ---- A9 copycat ----
+function copycat(){const g=new THREE.Group(),p={anim:'sway'};
+  const pl=player().g; g.add(pl); pl.position.x=-1.5;
+  const ev=player().g; ev.position.x=1.5; g.add(ev); const h=pivot(ev,0,4.65,0); glowEyes(h,0xFF4B4B,-0.25,0.25,0.15,0.62,0.11);
+  box(ev,0.5,0.1,0.06,0x1B1F3B,0,4.4,0.61); p.head=h; return {g,p};}
+
+// ---- A10 tracker dog ----
+function dog(){const g=new THREE.Group(),p={anim:'sway'},f=0x8C6A4E,dk=0x6B5240;
+  for(const x of [-0.6,0.6]) for(const z of [-1,1]) box(g,0.35,1.2,0.35,dk,x,0.6,z);
+  box(g,1.6,1,2.8,f,0,1.6,0); p.head=pivot(g,0,2.2,1.5); box(p.head,1.1,1,1.1,f,0,0.2,0.2); box(p.head,0.6,0.5,0.7,dk,0,0,0.9); ball(p.head,0.13,0x1B1F3B,0,0.15,1.25);
+  for(const sd of [-1,1]) box(p.head,0.25,0.7,0.45,dk,sd*0.6,0.3,0,{rz:sd*0.3}); glowEyes(p.head,0xFF4B4B,-0.25,0.25,0.4,0.76,0.08);
+  cyl(g,0.1,1,f,0,2.1,-1.6,{rx:-0.7}); for(let i=0;i<3;i++) box(g,0.3,0.03,0.45,0xFFE066,-1+(i%2)*0.6,0.02,2.5+i*0.9,{mat:EYE(0xFFE066)}); return {g,p};}
+
+// ---- A11 bubble blob ----
+function bubble(){const g=new THREE.Group(),p={anim:'blob'}; const b=pivot(g,0,0,0); p.body=b;
+  ball(b,2.2,0,0,2.2,0,{mat:D(0x7FE7FF,.55)}); ball(b,0.4,0,-0.8,3.3,1.5,{mat:D(0xFFFFFF,.6)});
+  for(const x of [-0.6,0.6]){ ball(b,0.3,0xFFFFFF,x,2.4,1.9); ball(b,0.15,0x1B1F3B,x,2.4,2.15);} return {g,p};}
+
+// ---- A12 sleepwalker ----
+function sleepwalker(){const g=new THREE.Group(),p={anim:'sway'},pj=0xBFE6FF,st=0x00A2FF;
+  const r=pivot(g,0,0,0); r.scale.setScalar(1.8); legs2(r,pj,2,0.5,0.95); box(r,2,2.2,1,pj,0,3.1,0);
+  for(let i=0;i<4;i++) box(r,2.05,0.15,1.05,st,0,2.3+i*0.5,0);
+  for(const sd of [-1,1]){const a=pivot(r,sd*1.45,3.9,0); a.rotation.x=-1.45; box(a,0.9,2,0.9,pj,0,-1,0); if(sd<0)p.aL=a; else p.aR=a;}
+  p.head=pivot(r,0,4.2,0); box(p.head,1.3,1.3,1.2,0xF2D3B5,0,0.65,0);
+  box(p.head,0.3,0.06,0.05,0x1B1F3B,-0.28,0.75,0.61); box(p.head,0.3,0.06,0.05,0x1B1F3B,0.28,0.75,0.61);
+  cone(p.head,0.75,1.5,0x9B5CFF,0.2,1.9,-0.1,{rz:-0.5}); ball(p.head,0.18,0xFFFFFF,0.85,2.4,-0.1);
+  ball(g,0.4,0,-3,0.4,1,{mat:EYE(0xFFC531)}); ball(g,0.4,0,3,0.4,1,{mat:EYE(0x9B5CFF)}); return {g,p};}
+
+// ---- A13 music box ----
+function musicBox(){const g=new THREE.Group(),p={anim:'spin'};
+  box(g,3,1.6,2,0xC2343A,0,0.8,0); box(g,3.05,0.2,2.05,0xFFC531,0,1.6,0);
+  const lid=pivot(g,0,1.7,-1); lid.rotation.x=-1.9; box(lid,3,0.25,2,0xC2343A,0,0,1); box(lid,2.6,0.05,1.6,0x7A1E2E,0,0.15,1);
+  p.spin=pivot(g,0,1.7,0.1); cyl(p.spin,0.5,0.1,0xFFC531,0,0,0); const d=pivot(p.spin,0,0.1,0);
+  cone(d,0.45,0.6,0xFF9FC4,0,0.4,0,{rx:Math.PI}); cyl(d,0.12,0.7,0xF2D3B5,0,0.9,0); ball(d,0.22,0xF2D3B5,0,1.4,0); box(d,1.2,0.08,0.08,0xF2D3B5,0,1.15,0,{rz:0.3});
+  cyl(g,0.08,0.6,0xC9A227,1.75,0.9,0,{rz:Math.PI/2}); box(g,0.1,0.6,0.1,0xC9A227,2.05,1.1,0); return {g,p};}
+
+// ---- A14 cart ghost ----
+function cartGhost(){const g=new THREE.Group(),p={anim:'roll'},m=0xC9CED6;
+  const b=pivot(g,0,0,0); p.body=b;
+  for(const [x,z] of [[-0.9,-1.2],[0.9,-1.2],[-0.9,1.2],[0.9,1.2]]) cyl(b,0.25,0.2,0x1B1F3B,x,0.25,z,{rz:Math.PI/2});
+  box(b,2.2,0.12,3.2,m,0,0.8,0); for(const sd of [-1,1]) box(b,0.1,1.4,3.2,m,sd*1.1,1.5,0); box(b,2.2,1.4,0.1,m,0,1.5,1.6); box(b,2.2,1.4,0.1,m,0,1.5,-1.6);
+  cyl(b,0.06,2.2,0x8A8F99,0,2.4,-1.9,{rz:Math.PI/2});
+  ball(b,1.1,0,0,2.6,0,{mat:D(0xE8F0FF,.9),s:[1,1.4,1]}); cone(b,1.1,1.0,0,0,1.6,0,{mat:D(0xE8F0FF,.9),rx:Math.PI});
+  p.head=pivot(b,0,3,0.9); glowEyes(p.head,0x3BFFB0,-0.35,0.35,0,0.1,0.14); return {g,p};}
+
+// ---- A15 phantom ----
+function phantom(){const g=new THREE.Group(),p={anim:'float'}; const b=pivot(g,0,0,0); p.body=b;
+  ball(b,0.9,0,0,4.0,0,{mat:D(0xE9EEF4,.12)}); cone(b,1.0,2.8,0,0,2.2,0,{mat:D(0xE9EEF4,.1),rx:Math.PI}); glowEyes(b,0xFFFFFF,-0.3,0.3,4.1,0.8,0.1);
+  ball(b,0.35,0,0.9,3.0,0.6,{mat:new THREE.MeshStandardMaterial({color:0xFFC531,metalness:.9,roughness:.2,emissive:0x664400})});
+  for(let i=0;i<6;i++) box(g,0.35,0.03,0.6,0x7FE7FF,(i%2?0.35:-0.35),0.02,3-i*1.1,{mat:EYE(0x7FE7FF)}); return {g,p};}
+
+// ---- A16 hide-and-seek kid ----
+function hideKid(){const g=new THREE.Group(),p={anim:'count'},sk=0xF5CD30;
+  legs2(g,0x3E5FAE,1.4,0.35,0.6); box(g,1.5,1.5,0.8,0x3BD16F,0,2.1,0);
+  p.head=pivot(g,0,2.9,0); box(p.head,1.1,1.1,1.0,sk,0,0.55,0);
+  for(const sd of [-1,1]){const a=pivot(g,sd*0.95,2.7,0); a.rotation.x=-2.6; a.rotation.z=sd*-0.35; box(a,0.45,1.3,0.45,sk,0,-0.6,0);} return {g,p};}
+
+// ---- A17 slime bucket ----
+function slimeBucket(){const g=new THREE.Group(),p={anim:'blob'},sl=0x3BD1A8; const b=pivot(g,0,0,0); p.body=b;
+  cyl(b,1.0,1.4,0x8A8F99,0,0.7,0,{r2:1.2}); ball(b,1.1,0,0,1.6,0,{mat:D(sl)}); glowEyes(b,0xFFE066,-0.35,0.35,1.9,0.95,0.14);
+  for(const [x,z,s] of [[-2.3,0.8,0.5],[2.2,0.6,0.5],[-1.2,2,0.35],[1.3,2.1,0.35]]){ball(g,s,0,x,s*0.8,z,{mat:D(sl),s:[1.2,0.8,1.2]}); ball(g,0.06,0,x-0.12,s*1.1,z+s*0.9,{mat:EYE(0xFFE066)}); ball(g,0.06,0,x+0.12,s*1.1,z+s*0.9,{mat:EYE(0xFFE066)});}
+  add(g,new THREE.CylinderGeometry(3.2,3.2,0.04,24),D(sl,.4),0,0.03,0.6); return {g,p};}
+
+// ---- A18 traps ----
+function traps(){const g=new THREE.Group(),p={anim:'trap'};
+  box(g,6,0.2,3,0x5B6280,0,0.1,0); p.spikes=pivot(g,-1.3,0.2,0);
+  for(let x=0;x<4;x++) for(let z=0;z<3;z++) cone(p.spikes,0.2,0.9,0xC9CED6,-0.9+x*0.6,0.45,-0.8+z*0.8);
+  cyl(g,0.8,0.25,0x3A3F52,1.7,0.3,0); ball(g,0.25,0,1.7,0.5,0,{mat:EYE(0xFF4B4B)}); return {g,p};}
+
+// ---- A19 balloon head + flying glass ----
+function balloonHead(){const g=new THREE.Group(),p={anim:'float'}; const b=pivot(g,0,0,0); p.body=b;
+  cyl(b,0.02,2.6,0x1B1F3B,0,1.3,0); ball(b,1.3,0xFF4B7B,0,3.9,0); const h=pivot(b,0,3.9,0); h.scale.setScalar(0.42); toyFace(h,3.0,0.4,0xFFE066);
+  ball(b,0.5,0x00A2FF,-1.6,5.4,0); ball(b,0.5,0xFFC531,1.6,5.4,0); return {g,p};}
+function flyingGlass(){const g=new THREE.Group(),p={anim:'float'}; const b=pivot(g,0,1.5,0); p.body=b;
+  cyl(b,0.9,2,0,0,1.6,0,{r2:0.6,mat:D(0xBFE6FF,.5)}); cyl(b,0.1,0.8,0,0,0.3,0,{mat:D(0xBFE6FF,.6)}); cyl(b,0.6,0.08,0,0,-0.1,0,{mat:D(0xBFE6FF,.6)});
+  glowEyes(b,0xFF4B7B,-0.3,0.3,1.8,0.85,0.1);
+  for(const sd of [-1,1]){const w=pivot(b,sd*0.8,2,0); w.rotation.z=sd*0.3; box(w,1.6,0.08,0.8,0xE9EEF4,sd*0.8,0,0); if(sd<0)p.aL=w; else p.aR=w;} return {g,p};}
+
+// ---- F1 health mobs ----
+function healthMobs(){const g=new THREE.Group(),p={anim:'scurry'}; const b=pivot(g,0,0,0); p.body=b;
+  [[0xFF9FC4,-2,'band'],[0xFFE066,0,'aa'],[0x9AA5B1,2,'scrap']].forEach(([c,x,k])=>{ ball(b,0.6,c,x,0.5,0,{s:[1.2,0.85,1]}); ball(b,0.1,0x1B1F3B,x-0.2,0.7,0.5); ball(b,0.1,0x1B1F3B,x+0.2,0.7,0.5);
+    if(k==='band'){box(b,0.6,0.4,0.1,0xFFFFFF,x,1.4,0); box(b,0.1,0.3,0.12,0xFF4B4B,x,1.4,0); box(b,0.3,0.1,0.12,0xFF4B4B,x,1.4,0);}
+    if(k==='aa'){cyl(b,0.15,0.6,0x3BD16F,x,1.5,0); cyl(b,0.07,0.1,0xC9CED6,x,1.85,0);} if(k==='scrap'){cyl(b,0.2,0.1,0xC9CED6,x,1.4,0,{rx:Math.PI/2});} });
+  return {g,p};}
+
+// ---- F2 watcher ----
+function watcher(){const g=new THREE.Group(),p={anim:'eye'};
+  box(g,6,6,0.4,0x2B2F40,0,3,-0.5); p.eye=pivot(g,0,3.2,0);
+  ball(p.eye,1.6,0x0B0E1A,0,0,-0.3,{s:[1.6,1,0.4]}); ball(p.eye,1.2,0xF4F6FA,0,0,0,{s:[1.6,1,0.45]});
+  ball(p.eye,0.6,0,0,0,0.35,{mat:EYE(0x9B5CFF)}); ball(p.eye,0.3,0x1B1F3B,0,0,0.75);
+  const l=new THREE.SpotLight(0x9B5CFF,30,20,0.5,0.5); l.position.set(0,3.2,0.5); l.target.position.set(0,0,8); g.add(l,l.target); return {g,p};}
+
+// ---- F3 alarm crab ----
+function alarmCrab(){const g=new THREE.Group(),p={anim:'shake'}; const b=pivot(g,0,0,0); p.body=b;
+  for(const sd of [-1,1]){ for(let i=0;i<3;i++) box(b,0.15,1.2,0.15,0x1B1F3B,sd*(1.2+i*0.2),0.5,-0.5+i*0.5,{rz:sd*0.6});
+    box(b,0.25,1,0.25,0xFF7A1A,sd*1.7,1.4,0.6,{rz:sd*-0.8}); cone(b,0.3,0.6,0xFF7A1A,sd*2.2,2.0,0.6,{rz:sd*-0.4});}
+  cyl(b,1.4,0.9,0xFF7A1A,0,1.6,0,{rx:Math.PI/2}); cyl(b,1.1,0.95,0xFFF6E0,0,1.6,0.02,{rx:Math.PI/2});
+  box(b,0.08,0.8,0.05,0x1B1F3B,0,1.95,0.52); box(b,0.6,0.08,0.05,0x1B1F3B,0.28,1.6,0.52);
+  for(const sd of [-1,1]) ball(b,0.45,0xFFC531,sd*0.9,3.0,0); glowEyes(b,0xFFE066,-0.4,0.4,0.6,0.8,0.1); return {g,p};}
+
+// ---- F4 puff chameleon ----
+function chameleon(){const g=new THREE.Group(),p={anim:'puff'},c=0x5BC27A; const b=pivot(g,0,0,0); p.body=b;
+  ball(b,1.6,c,0,1.8,0,{s:[1.2,1,1]}); for(let i=0;i<14;i++){const a=i/14*Math.PI*2; cone(b,0.18,0.6,0x3E8E58,Math.cos(a)*1.9,1.8+Math.sin(a)*1.6,0,{rz:a-Math.PI/2});}
+  for(const x of [-0.6,0.6]){ ball(b,0.45,0xFFFFFF,x,2.3,1.3); ball(b,0.2,0x1B1F3B,x,2.3,1.7);} ball(b,0.4,0x1B1F3B,0,1.4,1.4,{s:[1,0.8,0.4]});
+  cyl(b,0.15,1.6,c,0,1.0,-1.8,{rx:0.8}); return {g,p};}
+
+// ---- F5 floor changers ----
+function floorers(){const g=new THREE.Group(),p={anim:'scurry'}; const b=pivot(g,0,0,0); p.body=b;
+  box(g,2.2,0.08,3,0xBFE6FF,-2.4,0.04,0); box(g,2.2,0.08,3,0x5B7A3A,0,0.04,0); add(g,new THREE.BoxGeometry(2.2,0.08,3),D(0x7FE7FF,.6),2.4,0.04,0);
+  ball(b,0.6,0xD7F0FF,-2.4,0.45,0,{s:[1.4,0.7,1]}); ball(b,0.08,0x1B1F3B,-2.6,0.7,0.5); ball(b,0.08,0x1B1F3B,-2.2,0.7,0.5);
+  ball(b,0.7,0x6B8E3A,0,0.6,0,{s:[1.2,0.8,1]}); for(const x of [-0.3,0.3]){ball(b,0.22,0xFFFFFF,x,1.1,0.3); ball(b,0.1,0x1B1F3B,x,1.1,0.5);}
+  ball(b,0.6,0,2.4,0.4,0,{mat:D(0x9FD4F5),s:[1.3,0.6,1.1]}); ball(b,0.08,0,2.25,0.55,0.5,{mat:EYE(0x1B1F3B)}); ball(b,0.08,0,2.55,0.55,0.5,{mat:EYE(0x1B1F3B)}); return {g,p};}
+
+// ---- F6 scrap bot ----
+function scrapBot(){const g=new THREE.Group(),p={anim:'sway'};
+  legs2(g,0x5B6280,1.4,0.6,0.7); box(g,2.4,1.8,1.4,0x9AA5B1,0,2.3,0); box(g,1.6,0.9,0.1,0x3A3F52,0,2.4,0.72);
+  p.head=pivot(g,0,3.2,0); box(p.head,1.4,1.1,1.1,0xC9CED6,0,0.55,0); glowEyes(p.head,0x3BFFB0,-0.3,0.3,0.6,0.56,0.14); cyl(p.head,0.04,0.6,0x1B1F3B,0,1.4,0); ball(p.head,0.15,0,0,1.75,0,{mat:EYE(0xFF4B4B)});
+  for(const sd of [-1,1]){const a=pivot(g,sd*1.4,2.9,0); box(a,0.4,1.4,0.4,0x5B6280,0,-0.6,0); if(sd<0)p.aL=a; else p.aR=a;}
+  ball(g,0.25,0,-1.2,0.25,1.4,{mat:EYE(0xFFE066)}); box(g,0.5,0.35,0.1,0x3BD16F,1.2,0.2,1.4); return {g,p};}
+
+// ---- F7 shadow follower ----
+function follower(){const g=new THREE.Group(),p={anim:'float'}; const b=pivot(g,0,0,0); p.body=b;
+  cone(b,1.2,6,0x0B0E1A,0,3,0); ball(b,0.9,0x0B0E1A,0,6.0,0); glowEyes(b,0xFF4B4B,-0.3,0.3,6.1,0.8,0.12);
+  for(const sd of [-1,1]) box(b,0.25,3.5,0.25,0x0B0E1A,sd*1.0,3.4,0.3,{rz:sd*0.15}); return {g,p};}
+
+// ---- F8 butcher chef ----
+function butcher(){const g=new THREE.Group(),p={anim:'sway'};
+  legs2(g,0x1B1F3B,1.4,0.5,0.75); ball(g,1.6,0xF4F6FA,0,2.8,0,{s:[1,1.05,0.9]}); box(g,2.2,1.6,0.2,0xF4F6FA,0,2.4,1.25);
+  p.head=pivot(g,0,4.2,0); ball(p.head,0.9,0xF2C9A0,0,0.4,0); cyl(p.head,0.75,1,0xFFFFFF,0,1.5,0); ball(p.head,0.85,0xFFFFFF,0,2.1,0,{s:[1,0.5,1]});
+  glowEyes(p.head,0xFF4B4B,-0.3,0.3,0.55,0.82,0.1); box(p.head,0.7,0.12,0.1,0x1B1F3B,0,0.2,0.86,{rz:0.1});
+  p.aR=pivot(g,1.5,3.4,0); box(p.aR,0.5,1.6,0.5,0xF4F6FA,0,-0.7,0); cyl(p.aR,0.07,0.6,0x5B3A1E,0,-1.6,0.3,{rx:1.2}); box(p.aR,1.0,0.8,0.08,0xC9CED6,0,-1.5,0.95,{mat:M(0xC9CED6,{metalness:.6,roughness:.3})});
+  p.aL=pivot(g,-1.5,3.4,0); box(p.aL,0.5,1.6,0.5,0xF4F6FA,0,-0.7,0); return {g,p};}
+
+// ---- F9 lava salamander ----
+function salamander(){const g=new THREE.Group(),p={anim:'slither'},r=0xFF4B4B; const b=pivot(g,0,0,0); p.body=b;
+  for(let i=0;i<8;i++){ const s=1-i*0.08; ball(b,0.8*s,r,0,0.7*s,1.8-i*0.75,{s:[1.1,0.7,1]}); if(i%2==0) ball(b,0.15,0,0,1.15*s,1.8-i*0.75,{mat:EYE(0xFFC531)}); }
+  ball(b,0.85,r,0,0.8,2.7,{s:[1,0.7,1.3]}); glowEyes(b,0xFFE066,-0.4,0.4,1.1,3.4,0.12);
+  for(const sd of [-1,1]) for(const z of [1.4,-1.2]) box(b,0.25,0.25,0.9,0xC2343A,sd*0.9,0.3,z,{ry:sd*0.6});
+  for(let i=0;i<5;i++) cone(g,0.25,0.8,0,(i%2?0.4:-0.4),0.4,-3-i*0.6,{mat:EYE(0xFF7A1A)}); return {g,p};}
+
+// ---- F10 nine-tail fox ----
+function nineTail(){const g=new THREE.Group(),p={anim:'tails'},o=0xFFC531,o2=0xFF7A1A;
+  for(const x of [-0.6,0.6]) for(const z of [-0.8,0.8]) box(g,0.35,1.3,0.35,o2,x,0.65,z);
+  ball(g,1.1,o,0,1.8,0,{s:[1,0.85,1.5]}); p.head=pivot(g,0,2.6,1.4); ball(p.head,0.7,o,0,0.2,0); cone(p.head,0.35,0.7,o,0,0,0.8,{rx:Math.PI/2});
+  for(const sd of [-1,1]) cone(p.head,0.25,0.7,o,sd*0.45,0.9,0); glowEyes(p.head,0x9B5CFF,-0.25,0.25,0.35,0.62,0.09);
+  p.tails=pivot(g,0,2,-1.6);
+  for(let i=0;i<9;i++){const a=(i-4)*0.3; const t=pivot(p.tails,0,0,0); t.rotation.z=a; t.rotation.x=-0.5;
+    for(let k=0;k<5;k++) ball(t,0.3-k*0.03,k%2?o:o2,0,0.4+k*0.45,-k*0.12);}
+  return {g,p};}
+
+// ---- F11 vending machine ----
+function vending(){const g=new THREE.Group(),p={anim:'none'};
+  box(g,2.4,4.4,1.4,0xC2343A,0,2.2,0); add(g,new THREE.BoxGeometry(1.5,2.6,0.1),D(0xBFE6FF,.6),-0.3,2.8,0.72);
+  for(let r=0;r<3;r++) for(let c=0;c<3;c++) ball(g,0.18,0,-0.8+c*0.5,2+r*0.7,0.6,{mat:EYE([0xFFC531,0x3BD16F,0x9B5CFF,0xFF4B7B,0x00A2FF][(r*3+c)%5])});
+  box(g,0.4,0.9,0.1,0x1B1F3B,0.8,3.1,0.72); box(g,1.6,0.5,0.1,0x1B1F3B,-0.2,0.7,0.72); glowEyes(g,0xFFE066,-0.5,0.5,4.0,0.72,0.08); return {g,p};}
+
+// ---- bosses ----
+function rbxBody(r,skin,shirt,pants){ legs2(r,pants,2,0.5,0.95); box(r,2,2,1,shirt,0,3,0); const parts={};
+  for(const sd of [-1,1]){const a=pivot(r,sd*1.5,3.9,0); box(a,0.95,2,1,skin,0,-0.95,0); if(sd<0)parts.aL=a; else parts.aR=a;}
+  parts.head=pivot(r,0,4,0); box(parts.head,1.25,1.2,1.2,skin,0,0.65,0); return parts;}
+function nightManager(){const g=new THREE.Group(); const r=pivot(g,0,0,0); r.scale.setScalar(1.7);
+  const p=Object.assign({anim:'sway'},rbxBody(r,0xC9B0A0,0x22356B,0x1B1F3B)); box(r,0.4,1.4,0.05,0xFFFFFF,0,3.2,0.52); box(r,0.18,1.0,0.06,0xC2343A,0,3.1,0.55);
+  glowEyes(p.head,0xFF4B4B,-0.25,0.25,0.75,0.62,0.1); box(p.head,1.3,0.2,1.3,0x1B1F3B,0,1.3,0);
+  cyl(p.aR,0.15,0.6,0x1B1F3B,0,-2,0.4,{rx:Math.PI/2}); const l=new THREE.SpotLight(0xFFF2C0,25,14,0.4,0.4); l.position.set(0,-2,0.7); l.target.position.set(0,-6,6); p.aR.add(l,l.target); return {g,p};}
+function blockGolem(){const g=new THREE.Group(),p={anim:'sway'},s=0x8A7A62,d=0x6B5C48;
+  box(g,1.6,3,1.6,d,-1,1.5,0); box(g,1.6,3,1.6,d,1,1.5,0); box(g,5,3.6,2.4,s,0,4.8,0);
+  for(const [x,y] of [[-1.5,4],[0.8,5.6],[1.6,4.4],[-0.4,5]]) box(g,0.8,0.6,0.1,d,x,y,1.22);
+  for(const sd of [-1,1]){const a=pivot(g,sd*3,6.2,0); box(a,1.6,4,1.6,d,0,-2,0); if(sd<0)p.aL=a; else p.aR=a;}
+  p.head=pivot(g,0,6.6,0); box(p.head,2.6,2,2.2,s,0,1,0); box(p.head,0.6,0.4,0.1,0,-0.6,1.2,1.12,{mat:EYE(0xFF7A1A)}); box(p.head,0.6,0.4,0.1,0,0.6,1.2,1.12,{mat:EYE(0xFF7A1A)}); return {g,p};}
+function towTruck(){const g=new THREE.Group(),p={anim:'none'},y=0xFFC531;
+  box(g,3,2,6,y,0,1.8,-0.5); box(g,3,2.4,2.4,y,0,2.4,3.2); add(g,new THREE.BoxGeometry(2.6,1.0,0.1),D(0xBFE6FF,.7),0,3.0,4.42);
+  for(const [x,z] of [[-1.5,-2.5],[1.5,-2.5],[-1.5,3],[1.5,3]]) cyl(g,0.7,0.5,0x1B1F3B,x,0.7,z,{rz:Math.PI/2});
+  glowEyes(g,0xFF4B4B,-0.5,0.5,3.0,4.48,0.15); for(const x of [-1,1]){ball(g,0.3,0,x,1.8,4.42,{mat:EYE(0xFFE066)});}
+  cyl(g,0.12,4,0x5B6280,0,4,-2.5,{rx:-0.6}); cyl(g,0.05,1.2,0x1B1F3B,0,4.6,-4.4); add(g,new THREE.TorusGeometry(0.3,0.07,6,16,Math.PI*1.4),M(0x8A8F99),0,3.9,-4.4);
+  const l=new THREE.SpotLight(0xFFE066,30,20,0.4,0.5); l.position.set(0,2,4.6); l.target.position.set(0,0,14); g.add(l,l.target); return {g,p};}
+function butler(){const g=new THREE.Group(); const r=pivot(g,0,0,0); r.scale.setScalar(1.6);
+  const p=Object.assign({anim:'sway'},rbxBody(r,0xE9E3F2,0x1B1F3B,0x1B1F3B)); box(r,0.6,1.6,0.05,0xFFFFFF,0,3.1,0.52); box(r,0.4,0.15,0.06,0x1B1F3B,0,3.85,0.55);
+  glowEyes(p.head,0xFFE066,-0.25,0.25,0.75,0.62,0.09); box(p.head,0.4,0.05,0.05,0x1B1F3B,0,0.35,0.61);
+  cyl(p.aR,0.2,0.1,0xC9A227,0,-2.1,0.3,{rx:Math.PI/2}); box(p.aR,0.08,0.5,0.08,0xC9A227,0,-2.4,0.3); return {g,p};}
+function headNurse(){const g=new THREE.Group(); const r=pivot(g,0,0,0); r.scale.setScalar(1.6);
+  const p=Object.assign({anim:'sway'},rbxBody(r,0xF2D3B5,0xF4F6FA,0xF4F6FA)); cyl(r,1.3,1.4,0xF4F6FA,0,1.6,0,{r2:1.0});
+  box(p.head,1.3,0.45,1.25,0xFFFFFF,0,1.45,0); box(p.head,0.12,0.35,0.05,0xFF4B4B,0,1.45,0.64); box(p.head,0.35,0.12,0.05,0xFF4B4B,0,1.45,0.64);
+  box(p.head,1.0,0.4,0.05,0xBFE6FF,0,0.35,0.62); glowEyes(p.head,0xFF4B4B,-0.25,0.25,0.8,0.62,0.09); return {g,p};}
+function foreman(){const g=new THREE.Group(),p={anim:'sway'},y=0xFFC531;
+  box(g,7,0.5,3,0x3A3F52,0,0.25,0); for(let i=0;i<7;i++) cyl(g,0.3,3.05,0x5B6280,-3+i,0.4,0,{rx:Math.PI/2});
+  box(g,3,3.6,2,y,0,2.6,0); [0x3BD16F,0xFF4B4B,0x3BD16F].forEach((c,i)=>box(g,0.6,0.6,0.1,0,-0.9+i*0.9,1.6,1.02,{mat:EYE(c)}));
+  p.head=pivot(g,0,4.4,0); box(p.head,2.2,1.4,1.6,0x1B1F3B,0,0.7,0); glowEyes(p.head,0xFF4B4B,-0.45,0.45,0.75,0.82,0.2); box(p.head,2.4,0.4,1.8,y,0,1.6,0);
+  for(const sd of [-1,1]){const a=pivot(g,sd*1.8,3.8,0); a.rotation.z=sd*0.9; box(a,0.5,2.4,0.5,0x5B6280,0,-1.1,0); box(a,0.9,0.4,0.9,y,0,-2.4,0); if(sd<0)p.aL=a; else p.aR=a;} return {g,p};}
+function orbTitan(){const g=new THREE.Group(),sk=0x5B3AA0; const r=pivot(g,0,0,0); r.scale.setScalar(2.6);
+  const p=Object.assign({anim:'boss'},rbxBody(r,0xC9B0FF,sk,0x2B2F55));
+  add(r,new THREE.ConeGeometry(1.9,4.0,smooth()?32:6,1,true,Math.PI/2,Math.PI),new THREE.MeshStandardMaterial({color:0x3A1E6B,side:THREE.DoubleSide,roughness:.6}),0,2.0,-0.1);
+  box(r,0.7,0.9,0.1,0,0,3.2,0.52,{mat:EYE(0x9B5CFF),rz:Math.PI/4}); box(r,2.4,0.6,1.3,0xC9B0FF,0,3.9,0);
+  box(p.head,1.3,0.35,0.1,0,0,0.75,0.62,{mat:EYE(0x3BFFB0)});
+  p.crown=pivot(r,0,3.4,0); [0x00A2FF,0xFF4B7B,0x3BD16F,0xFFC531,0x9B5CFF].forEach((c,i)=>{const a=i/5*Math.PI*2; ball(p.crown,0.25,0,Math.cos(a)*2.4,Math.sin(a*2)*0.4,Math.sin(a)*2.4,{mat:EYE(c)});});
+  return {g,p};}
+
+
+// ================= round 2 builders =================
+function bladeM(g,x,y,z,len,rx,rz){ return cone(g,0.07,len,0xD7DCE4,x,y,z,{rx:rx||0,rz:rz||0,mat:M(0xD7DCE4,{metalness:.8,roughness:.25})}); }
+function buttonM(g,x,y,z,r,c){ cyl(g,r,0.06,c||0xC9A227,x,y,z,{rx:Math.PI/2}); }
+// A1 doll mannequin (2x)
+function doll(smile){const g=new THREE.Group(),p={anim:'stiff'},cl=0xA39684,dk=0x6E6457;
+  for(const sd of [-1,1]){ box(g,0.3,4.4,0.3,dk,sd*0.55,2.4,0); for(const k of [-1,1]) bladeM(g,sd*0.55+k*0.2,0.15,0.35,0.9,Math.PI/2+0.2,0); }
+  box(g,2.0,3.2,1.0,cl,0,6.2,0); for(let i=0;i<6;i++) box(g,0.35,0.05,0.05,0x1B1F3B,0,4.9+i*0.5,0.52,{rz:i%2?0.4:-0.4});
+  buttonM(g,-0.5,6.8,0.52,0.22); buttonM(g,0.55,5.6,0.52,0.18);
+  for(const sd of [-1,1]){const a=pivot(g,sd*1.15,7.6,0); a.rotation.z=sd*0.12; box(a,0.28,4.2,0.28,dk,0,-2.1,0);
+    for(const k of [-1,0,1]) bladeM(a,k*0.15,-4.75,0.05,1.3,Math.PI,k*0.15); if(sd<0)p.aL=a; else p.aR=a;}
+  p.head=pivot(g,0,7.8,0); for(let i=0;i<4;i++) cyl(p.head,0.1,0.55,dk,0.1*i,0.27+i*0.5,0,{rz:-0.25});
+  ball(p.head,0.95,cl,0.45,2.8,0,{s:[0.85,1.1,0.85]}); buttonM(p.head,0.75,3.0,0.78,0.22,0x7A6A55);
+  for(let i=0;i<5;i++) box(p.head,0.2,0.04,0.04,0x1B1F3B,0.25,2.2+i*0.35,0.8,{rz:0.4});
+  if(smile){ box(p.head,1.2,0.35,0.1,0x141B30,0.45,2.35,0.82); for(let i=0;i<7;i++) cone(p.head,0.05,0.16,0xF4F6FA,-0.05+i*0.17,2.45,0.88,{rx:Math.PI}); glowEyes(p.head,0xFF4B4B,0.75,0.75,3.0,0.86,0.06); }
+  return {g,p};}
+// A2 Stompy (1.5x)
+function stompy(listen){const g=new THREE.Group(),p={anim:'stomp'},bd=0x8FB59A,dk=0x5E7F6A,sc=0x7A4FB5,tip=0xFF8FC4; const b=pivot(g,0,0,0); p.body=b;
+  for(const x of [-0.9,0.9]) for(const z of [-1.4,1.4]) cyl(b,0.38,1.4,dk,x,0.7,z,{r2:0.45});
+  ball(b,1.6,bd,0,2.4,0,{s:[1.0,0.85,1.7]});
+  p.head=pivot(b,0,2.6,2.4); ball(p.head,1.0,bd,0,0,0,{s:[1.1,1,1]}); ball(p.head,0.75,0x3A1E3A,0,-0.1,0.55,{s:[1,0.9,0.6]});
+  for(let i=0;i<7;i++){cone(p.head,0.07,0.25,0xF4F6FA,-0.45+i*0.15,0.45,0.85,{rx:Math.PI}); cone(p.head,0.07,0.22,0xF4F6FA,-0.4+i*0.13,-0.6,0.8);}
+  ball(p.head,0.1,0x1B1F3B,-0.45,0.7,0.6); ball(p.head,0.1,0x1B1F3B,0.45,0.7,0.6);
+  cyl(b,0.08,1.4,0,0,1.1,3.0,{mat:D(0xB9E25A,.9)});
+  p.scales=pivot(b,0,0,0); const rows=[[0,3.6,1.6],[0,3.9,0.6],[0,3.9,-0.4],[0,3.7,-1.4],[0,3.3,-2.2],[-0.7,3.4,1.0],[0.7,3.4,1.0],[-0.75,3.5,-0.2],[0.75,3.5,-0.2],[-0.7,3.2,-1.2],[0.7,3.2,-1.2]];
+  rows.forEach(([x,y,z],i)=>{const s=pivot(p.scales,x,y,z); s.rotation.x=-0.3; s.rotation.z=x*0.4; ball(s,0.42,sc,0,0.2,0,{s:[0.7,1.2,0.5]}); ball(s,0.22,tip,0,0.55,0.02,{s:[0.8,0.8,0.5]}); s.userData.i=i;});
+  for(let i=0;i<5;i++){const s=pivot(b,0,2.6-i*0.2,-2.8-i*0.6); ball(s,0.3-i*0.03,bd,0,0,0); ball(s,0.25,sc,0,0.3,0,{s:[0.7,1,0.5]});}
+  p.listen=listen; return {g,p};}
+// A6 Collector leaf spirit (calm 0.5x / rampage 1.8x)
+function collector2(mad){const g=new THREE.Group(),p={anim:mad?'rage':'sway'},wood=0xC9A27A,leaf=0x6FAF4A,dl=0x3F7A3A,rope=0xEFE3C8; const r=pivot(g,0,0,0); r.scale.setScalar(mad?1.0:0.3);
+  legs2(r,0x4A3A2A,2.2,0.6,0.8); cyl(r,1.7,3.2,0x2E6B5E,0,3.6,0,{r2:1.2}); for(let i=0;i<12;i++){const a=i/12*Math.PI*2; cone(r,0.25,0.8,dl,Math.cos(a)*1.65,1.9,Math.sin(a)*1.65,{rx:Math.PI});}
+  for(const sd of [-1,1]){const a=pivot(r,sd*1.6,4.8,0); a.rotation.z=sd*0.25; box(a,mad?0.9:0.7,3.0,mad?0.9:0.7,0x4A3A2A,0,-1.4,0); add(a,new THREE.TorusGeometry(0.55,0.15,8,16),M(rope),0,-2.2,0,{rx:Math.PI/2}); add(a,new THREE.TorusGeometry(0.55,0.15,8,16),M(rope),0,-2.6,0,{rx:Math.PI/2}); if(sd<0)p.aL=a; else p.aR=a;}
+  p.head=pivot(r,0,5.6,0);
+  for(let i=0;i<18;i++){const a=i/18*Math.PI*2; cone(p.head,0.35,mad?1.8:1.4,i%2?leaf:dl,Math.cos(a)*1.2,1.2+Math.sin(a)*1.2,-0.3,{rz:a-Math.PI/2});}
+  for(const sd of [-1,1]){const h=pivot(p.head,sd*0.8,2.0,-0.2); h.rotation.z=sd*-0.6; cyl(h,0.18,mad?3.2:2.4,0x6B4E2E,0,1.2,0,{r2:0.08}); add(h,new THREE.TorusGeometry(0.25,0.1,8,12),M(rope),0,0.3,0,{rx:Math.PI/2});}
+  ball(p.head,1.1,wood,0,1.2,0.3,{s:[0.95,1.15,0.6]}); box(p.head,0.5,2.2,0.1,0xFF8FB0,0,1.2,0.95);
+  if(mad){ glowEyes(p.head,0xFF2A2A,-0.4,0.4,1.4,0.95,0.24); } else { ball(p.head,0.28,0x1B1F3B,-0.4,1.4,0.85,{s:[1,1.3,0.4]}); ball(p.head,0.28,0x1B1F3B,0.4,1.4,0.85,{s:[1,1.3,0.4]}); }
+  for(let i=0;i<5;i++) cyl(p.head,0.06,0.7,rope,-0.4+i*0.2,-0.1,0.7);
+  const dev=pivot(p.aR||r,0,-3.2,0.6); box(dev,1.1,0.8,0.6,0x7A5230,0,0,0); box(dev,0.7,0.4,0.05,0x3A3F52,0,0.05,0.32); cyl(dev,0.04,0.8,0x1B1F3B,0.4,0.8,0); p.beep=ball(dev,0.15,0,0.4,1.25,0,{mat:EYE(mad?0xFF4B4B:0x3BD16F)});
+  return {g,p};}
+// A4 Squeak
+function squeak4(){const g=new THREE.Group(),p={anim:'bounce'},pk=0xE8606A,dk=0xB8404E; const b=pivot(g,0,0,0); p.body=b; b.scale.setScalar(0.62);
+  for(const x of [-0.7,0.7]) ball(b,0.5,pk,x,0.3,0.2,{s:[1,0.6,1.4]});
+  cyl(b,1.6,3.6,pk,0,2.3,0,{r2:1.4}); ball(b,1.4,pk,0,4.1,0);
+  for(const sd of [-1,1]){cyl(b,0.9,0.3,pk,sd*1.2,5.4,-0.1,{rx:Math.PI/2}); cyl(b,0.55,0.32,0xFFB3BC,sd*1.2,5.4,-0.05,{rx:Math.PI/2});}
+  for(const x of [-0.55,0.55]){ ball(b,0.5,0xFFF8EC,x,4.4,1.1); ball(b,0.16,0x1B1F3B,x*1.05,4.45,1.55); }
+  ball(b,1.0,0x5A1E2E,0,3.0,1.0,{s:[1.1,0.8,0.6]}); for(let i=0;i<7;i++) cone(b,0.08,0.25,0xF4F6FA,-0.75+i*0.25,3.6,1.42,{rx:Math.PI});
+  ball(b,0.5,0xFFB380,0.35,2.75,1.45,{s:[1.1,0.5,0.8]});
+  for(const sd of [-1,1]) box(b,0.4,1.3,0.4,pk,sd*1.7,2.6,0.2,{rz:sd*-0.5}); box(b,0.7,0.6,0.08,0xC94858,-0.6,1.8,1.42);
+  for(let i=0;i<6;i++) ball(b,0.12-i*0.01,dk,-0.4-i*0.25,0.9+Math.sin(i)*0.3,-1.3-i*0.15);
+  return {g,p};}
+// A7 goblin + lantern (0.8x)
+function goblin3(){const g=new THREE.Group(),p={anim:'sway'},pu=0x9B6BC9,dk=0x6E46A0,wr=0x4A4266; const r=pivot(g,0,0,0); r.scale.setScalar(0.85);
+  for(const sd of [-1,1]){ box(r,0.45,1.9,0.45,pu,sd*0.45,0.95,0,{rx:-0.15}); box(r,0.55,0.5,0.6,wr,sd*0.45,0.25,0.05); }
+  box(r,1.4,1.6,0.8,pu,0,2.6,0,{rx:0.2}); box(r,1.5,0.35,0.85,wr,0,1.95,0); ball(r,0.2,wr,-0.45,1.95,0.45);
+  p.head=pivot(r,0,3.6,0.3); ball(p.head,0.85,pu,0,0.3,0); for(const sd of [-1,1]) cone(p.head,0.3,1.6,pu,sd*1.2,0.65,0,{rz:sd*-1.25});
+  glowEyes(p.head,0xFFE066,-0.32,0.32,0.4,0.72,0.14); for(let i=0;i<6;i++) cone(p.head,0.06,0.2,0xE8DDB5,-0.3+i*0.12,-0.12,0.78,{rx:Math.PI});
+  cone(p.head,0.15,0.3,0xFFC531,0,-0.75,0.4,{rx:Math.PI});
+  p.aR=pivot(r,0.8,3.1,0.2); box(p.aR,0.35,1.3,0.35,pu,0,-0.55,0); p.aR.rotation.x=-1.0; p.aR.rotation.z=-0.2;
+  const lan=pivot(p.aR,0,-1.4,0); box(lan,0.6,0.9,0.6,0x3A3452,0,-0.5,0); box(lan,0.45,0.7,0.62,0,0,-0.5,0,{mat:EYE(0x9B5CFF)}); const ll=new THREE.PointLight(0xC9A2FF,3,6,2); ll.position.set(0,-0.5,0.4); lan.add(ll);
+  p.aL=pivot(r,-0.8,3.1,0.2); box(p.aL,0.35,1.3,0.35,pu,0,-0.55,0); box(p.aL,0.45,0.35,0.45,wr,0,-0.9,0);
+  for(let i=0;i<6;i++) ball(r,0.1,pu,0,1.6-i*0.2+Math.sin(i)*0.1,-0.5-i*0.25);
+  return {g,p};}
+// A11 flat blob
+function flatBlob(){const g=new THREE.Group(),p={anim:'blob'},gr=0x7ED957; const b=pivot(g,0,0,0); p.body=b;
+  ball(b,3.2,0,0,0.3,0,{mat:D(gr,.92),s:[1.3,0.22,1.0]}); for(const [x,z,s] of [[-3.6,1.5,0.9],[3.5,1.2,0.8],[-2.5,-2.2,0.8],[2.8,-2,0.9],[0,3,0.7]]) ball(b,s,0,x,0.15,z,{mat:D(gr,.92),s:[1.3,0.3,1]});
+  ball(b,1.0,0,0.4,0.9,1.3,{mat:D(gr,.92),s:[1.3,1,1]}); ball(b,0.75,0xFFF6A8,0.4,1.0,1.75); ball(b,0.12,0x1B1F3B,0.45,1.05,2.48);
+  return {g,p};}
+// A14 Rollo
+function rollo(rolled){const g=new THREE.Group(),p={anim:rolled?'rollball':'sway'},st=0x9A8F80,dk=0x6E6457,moss=0x6FAF4A;
+  if(!rolled){ for(const x of [-0.7,0.7]) ball(g,0.55,dk,x,0.4,0,{s:[1.2,0.8,1.2]});
+    ball(g,1.8,st,0,2.4,0); ball(g,1.2,moss,0,3.6,0,{s:[1.2,0.4,1.2]}); glowEyes(g,0xFFC531,-0.55,0.55,2.8,1.6,0.16); box(g,0.9,0.15,0.1,0x2A2620,0,2.0,1.75);
+    for(const sd of [-1,1]){const a=pivot(g,sd*1.9,3.0,0); a.rotation.z=sd*0.5; ball(a,0.7,st,0,-0.6,0,{s:[1,1.4,1]}); ball(a,0.6,dk,0,-1.6,0); if(sd<0)p.aL=a; else p.aR=a;} }
+  else { const b=pivot(g,0,1.8,0); p.body=b; ball(b,1.8,st,0,0,0); for(const a of [0.3,1.5,2.8,4.2]) box(b,0.08,0.08,3.5,dk,0,0,0,{ry:a,rx:0.3}); ball(b,0.9,moss,0.6,1.2,0.5,{s:[1,0.4,1]}); glowEyes(b,0xFFC531,0.3,0.7,0.4,1.6,0.1); }
+  return {g,p};}
+// F1 grubs x5
+function grubs(){const g=new THREE.Group(),p={anim:'scurry'}; const b=pivot(g,0,0,0); p.body=b;
+  [[0xE8505A,'red'],[0x4CC26A,'green'],[0xF2C230,'yellow'],[0x9AA5B1,'grey'],[0x2A2D3A,'black']].forEach(([c,k],i)=>{const x=-4+i*2;
+    ball(b,0.7,c,x,0.8,0,{s:[1,1.25,0.9]}); ball(b,0.35,0xFFF8EC,x,1.25,0.5); ball(b,0.14,0x1B1F3B,x,1.27,0.82); ball(b,0.35,0x2A1218,x,0.55,0.55,{s:[1.3,0.6,0.5]});
+    for(let t=0;t<4;t++) cone(b,0.05,0.14,0xF4F6FA,x-0.25+t*0.17,0.72,0.72,{rx:Math.PI});
+    if(k==='red') for(const dx of [-0.3,0,0.3]) cone(b,0.1,0.4,0,x+dx,2.0,0,{mat:EYE(0xFF7A1A)});
+    if(k==='green'){ box(b,0.5,0.5,0.15,0xFFFFFF,x,2.2,0); box(b,0.1,0.35,0.17,0xFF4B4B,x,2.2,0); box(b,0.35,0.1,0.17,0xFF4B4B,x,2.2,0); }
+    if(k==='yellow') ball(b,0.25,0,x,2.2,0,{mat:EYE(0xFFC531)});
+    if(k==='grey') for(let t=0;t<3;t++) box(b,0.5,0.05,0.05,0xC9D3EA,x-1.0,0.6+t*0.3,0);
+  }); return {g,p};}
+// F7 shadow follower small / big
+function shSmall(){const g=new THREE.Group(),p={anim:'float'}; const b=pivot(g,0,0,0); p.body=b;
+  for(const [x,s] of [[-1.2,1],[0.6,0.7],[1.8,0.5]]){ ball(b,0.7*s,0x0B0E1A,x,0.8*s,0,{s:[1,1.2,1]}); for(const e of [-0.25,0.25]) ball(b,0.22*s,0xFFFFFF,x+e*s,1.0*s,0.6*s,{s:[1,1.2,0.4]}); } return {g,p};}
+function shBig(){const g=new THREE.Group(),p={anim:'float'}; const b=pivot(g,0,0,0); p.body=b; const blk=new THREE.MeshStandardMaterial({color:0x0B0E1A,roughness:1,transparent:true,opacity:.95});
+  cone(b,1.6,8,0,0,4,0,{mat:blk}); ball(b,1.4,0,0,7.4,0,{mat:blk}); for(const sd of [-1,1]) cone(b,0.35,1.8,0,sd*0.7,8.8,0,{mat:blk,rz:sd*-0.3});
+  for(let i=0;i<8;i++){const a=i/8*Math.PI*2; const t=pivot(b,Math.cos(a)*1.4,3+i%3,Math.sin(a)*1.4); for(let k=0;k<5;k++) ball(t,0.35-k*0.05,0,Math.cos(a)*k*0.4,k*0.35,Math.sin(a)*k*0.4,{mat:blk});}
+  glowEyes(b,0xFFE6B0,-0.45,0.45,7.6,1.3,0.16); box(b,1.1,0.08,0.05,0xFFE6B0,0,7.0,1.35,{mat:EYE(0xFFE6B0)}); return {g,p};}
+// F8 chef pot head
+function chef2(attack){const g=new THREE.Group(),p={anim:'sway'},coat=0xF4EEE2; const r=pivot(g,0,0,0); r.scale.setScalar(1.5);
+  legs2(r,0x1B1F3B,1.4,0.5,0.75); ball(r,1.6,coat,0,2.8,0,{s:[1,1.05,0.9]}); box(r,2.4,1.8,0.2,0xB8302A,0,2.2,1.3);
+  for(const y of [3.2,2.6]) for(const x of [-0.4,0.4]) ball(r,0.1,0xB8302A,x,y,1.45);
+  p.head=pivot(r,0,4.2,0); cyl(p.head,1.0,1.3,0x8A8F99,0,0.6,0,{mat:M(0x8A8F99,{metalness:.6,roughness:.35})}); cyl(p.head,1.15,0.15,0x5B6280,0,1.3,0); ball(p.head,0.15,0x5B6280,0,1.45,0);
+  for(const sd of [-1,1]) box(p.head,0.4,0.2,0.3,0x5B6280,sd*1.15,0.9,0); box(p.head,1.6,0.3,0.1,0x141B30,0,0.75,0.97);
+  glowEyes(p.head,attack?0xFF4B4B:0xFFE066,-0.35,0.35,0.75,1.02,0.1);
+  for(const sd of [-1,1]){const a=pivot(r,sd*1.5,3.4,0); box(a,0.55,1.6,0.55,coat,0,-0.7,0); box(a,0.6,0.5,0.6,0x1B1F3B,0,-1.6,0); if(sd<0)p.aL=a; else p.aR=a;}
+  if(attack){ p.aR.rotation.z=2.6; cyl(p.aR,0.07,0.6,0x5B3A1E,0,-2.0,0); box(p.aR,1.2,1.0,0.08,0xC9CED6,0.2,-2.7,0,{mat:M(0xC9CED6,{metalness:.7,roughness:.25})}); }
+  else { p.aR.rotation.x=-1.2; const t=pivot(p.aR,0,-1.9,0.2); box(t,1.4,0.08,0.9,0xC9CED6,0,0,0); [[0x3BD16F,-0.4],[0x9B5CFF,0],[0xFF4B4B,0.4]].forEach(([c,x])=>{cyl(t,0.13,0.45,0,x,0.27,0,{mat:EYE(c)}); cyl(t,0.06,0.15,0x5B3A1E,x,0.55,0);});
+    for(let i=0;i<3;i++) ball(p.head,0.25,0,-0.5+i*0.5,2.0+i*0.2,0,{mat:D(0xE9EEF4,.35)}); }
+  return {g,p};}
+// F9 salamander + splits
+function sala2(){const g=new THREE.Group(),p={anim:'slither'}; const b=pivot(g,0,0,0); p.body=b;
+  const one=(par,s,x,z)=>{const q=pivot(par,x,0,z); q.scale.setScalar(s); for(let i=0;i<7;i++){ball(q,0.9-i*0.07,0xE8604A,0,0.8,1.8-i*0.75,{s:[1.1,0.7,1]}); ball(q,0.16,0,0,1.35,1.8-i*0.75,{mat:EYE(0xFFC531)});}
+    ball(q,0.95,0xE8604A,0,0.9,2.8,{s:[1,0.7,1.3]}); glowEyes(q,0xFFE066,-0.45,0.45,1.2,3.6,0.13); for(const sd of [-1,1]) for(const zz of [1.4,-1.0]) box(q,0.3,0.3,0.9,0xB8402E,sd*1.0,0.3,zz,{ry:sd*0.6}); return q;};
+  one(b,1.4,0,0); one(b,0.5,-3.2,-2); one(b,0.5,3.2,-2.2);
+  for(let i=0;i<6;i++) box(g,0.8,0.04,1.2,0,(i%2?0.5:-0.5),0.03,-4-i*1.2,{mat:EYE(0xFF7A1A)}); return {g,p};}
+// F10 fox smaller 1.6x  (reuse nineTail scaled)
+function fox16(){const r=nineTail(); r.g.scale.setScalar(1.35); return r;}
+function vendingSmall(){const r=vending(); r.g.scale.setScalar(0.7); return r;}
+
+const L2=[
+ ['M','A1','Mannequin','2×','Stitched doll, blade fingers and toes. Left: watched (blank). Right: not watched (smiles).',[()=>doll(false),()=>doll(true)],'forms'],
+ ['M','A2','Stompy','1.5×','Sound hunter. Scales rattle toward sound (watch them shake). Stomps are loud.',[()=>stompy(false)]],
+ ['M','A6','Collector','0.5× → 1.8×','Leaf spirit with a beeping device. Left: calm. Right: orb found, 5 s change, rampage.',[()=>collector2(false),()=>collector2(true)],'forms'],
+ ['M','A4','Squeak','0.6×','Round-eared pest; bounces, laughs, steals loot.',[squeak4]],
+ ['M','A7','Lights-Out goblin','0.8×','Purple goblin with its own lantern; hunts light.',[goblin3]],
+ ['M','A11','Bubble Blob','very low','Flat wide slime puddle with one eye; can\'t be hurt.',[flatBlob]],
+ ['M','A14','Rollo','1.2×','Rock golem. Right: curled boulder rolling at you (2 s curl).',[()=>rollo(false),()=>rollo(true)],'forms'],
+ ['O','F1','Grubs','0.5×','Red skills · green health · yellow rare loot · grey fast · black runs.',[grubs]],
+ ['O','F7','Shadow Follower','0.5× → 2×','Left: small, follows you. Right: up close, tall smoke shape.',[shSmall,shBig],'forms'],
+ ['O','F8','Chef','1.5×','Left: offers a random potion. Right: refused, attacks.',[()=>chef2(false),()=>chef2(true)],'forms'],
+ ['O','F9','Salamander','1.4×','Big and slow, hot trail; hit it and it splits.',[sala2]],
+ ['O','F10','Nine-Tail Fox','1.6×','Now 1.5–2× size. Fight rules to be adjusted.',[fox16]],
+ ['O','F11','Gamble Vending Machine','smaller','Map thing: coins in, Rare item or alarm + monster.',[vendingSmall]],
+ ['B','B1','Night Manager','boss','Patrols near the van in the last 2 minutes.',[nightManager]],
+ ['B','B2','Block Golem','boss','Breaks walls in a straight line toward noise.',[blockGolem]],
+ ['B','B7','Orb Titan','boss','Floor 10 boss with orbiting orbs.',[orbTitan]],
+];
+
+
+// ===== round 3 tweaks (override) =====
+// A1 doll: thicker neck, arms, legs
+doll=function(smile){const g=new THREE.Group(),p={anim:'stiff'},cl=0xA39684,dk=0x6E6457;
+  for(const sd of [-1,1]){ box(g,0.55,4.4,0.55,dk,sd*0.55,2.4,0); for(const k of [-1,1]) bladeM(g,sd*0.55+k*0.22,0.15,0.4,1.0,Math.PI/2+0.2,0); }
+  box(g,2.2,3.2,1.1,cl,0,6.2,0); for(let i=0;i<6;i++) box(g,0.35,0.05,0.05,0x1B1F3B,0,4.9+i*0.5,0.57,{rz:i%2?0.4:-0.4});
+  buttonM(g,-0.55,6.8,0.57,0.24); buttonM(g,0.6,5.6,0.57,0.2);
+  for(const sd of [-1,1]){const a=pivot(g,sd*1.35,7.6,0); a.rotation.z=sd*0.12; box(a,0.6,4.2,0.6,cl,0,-2.1,0); for(let i=0;i<4;i++) box(a,0.62,0.05,0.05,0x1B1F3B,0,-0.6-i*1,0.31);
+    box(a,0.7,0.5,0.7,dk,0,-4.2,0); for(const k of [-1,0,1]) bladeM(a,k*0.22,-5.0,0.05,1.4,Math.PI,k*0.15); if(sd<0)p.aL=a; else p.aR=a;}
+  p.head=pivot(g,0,7.8,0); for(let i=0;i<4;i++) cyl(p.head,0.26,0.6,cl,0.1*i,0.27+i*0.5,0,{rz:-0.25}); for(let i=0;i<4;i++) box(p.head,0.5,0.04,0.04,0x1B1F3B,0.1*i,0.27+i*0.5,0.27);
+  ball(p.head,1.0,cl,0.45,2.85,0,{s:[0.85,1.1,0.85]}); buttonM(p.head,0.75,3.05,0.82,0.24,0x7A6A55);
+  for(let i=0;i<5;i++) box(p.head,0.2,0.04,0.04,0x1B1F3B,0.25,2.2+i*0.35,0.84,{rz:0.4});
+  if(smile){ box(p.head,1.3,0.38,0.1,0x141B30,0.45,2.35,0.86); for(let i=0;i<7;i++) cone(p.head,0.05,0.16,0xF4F6FA,-0.08+i*0.18,2.47,0.92,{rx:Math.PI}); glowEyes(p.head,0xFF4B4B,0.75,0.75,3.05,0.9,0.06); }
+  return {g,p};};
+
+// A2 Stompy: cuter, no eyes, listening frills
+stompy=function(){const g=new THREE.Group(),p={anim:'stomp'},bd=0x9FD8B0,belly=0xD8F5E0,dk=0x6FAF86,sc=0x9B7BE0,tip=0xFFA6D2; const b=pivot(g,0,0,0); p.body=b;
+  for(const x of [-0.95,0.95]) for(const z of [-1.2,1.2]){ cyl(b,0.5,1.0,dk,x,0.5,z,{r2:0.55}); for(const t of [-0.2,0,0.2]) ball(b,0.12,0xFFFFFF,x+t,0.08,z+0.5); }
+  ball(b,1.8,bd,0,2.3,-0.2,{s:[1.05,0.9,1.35]}); ball(b,1.3,belly,0,1.9,0.6,{s:[1,0.8,1.1]});
+  p.head=pivot(b,0,3.0,1.9); ball(p.head,1.35,bd,0,0,0,{s:[1.1,1,1]});
+  // big friendly mouth, rounded little teeth, tongue
+  ball(p.head,0.85,0x5A2A4A,0,-0.35,0.95,{s:[1.15,0.7,0.5]}); ball(p.head,0.45,0xFF8FB0,0,-0.55,1.15,{s:[1,0.5,0.6]});
+  for(let i=0;i<4;i++) ball(p.head,0.12,0xFFFFFF,-0.45+i*0.3,0.05,1.25,{s:[1,1.2,0.6]});
+  for(const x of [-0.85,0.85]) ball(p.head,0.25,0xFFB3C8,x,0.2,1.05,{s:[1,0.6,0.4]}); // blush cheeks (no eyes)
+  // listening frills on head
+  p.frills=[]; for(const sd of [-1,1]){const f=pivot(p.head,sd*0.9,0.9,-0.2); f.rotation.z=sd*-0.5; ball(f,0.5,sc,0,0.5,0,{s:[0.5,1.3,0.25]}); ball(f,0.3,tip,0,0.8,0.05,{s:[0.5,0.8,0.25]}); p.frills.push(f);}
+  p.scales=pivot(b,0,0,0); const rows=[[0,3.9,0.6],[0,4.1,-0.4],[0,3.9,-1.4],[0,3.4,-2.2],[-0.75,3.6,0.2],[0.75,3.6,0.2],[-0.8,3.5,-0.9],[0.8,3.5,-0.9],[-0.7,3.1,-1.8],[0.7,3.1,-1.8]];
+  rows.forEach(([x,y,z],i)=>{const s=pivot(p.scales,x,y,z); s.rotation.x=-0.3; s.rotation.z=x*0.4; ball(s,0.45,sc,0,0.2,0,{s:[0.8,1.1,0.55]}); ball(s,0.25,tip,0,0.5,0.03,{s:[0.8,0.8,0.5]}); s.userData.i=i;});
+  for(let i=0;i<4;i++){const s=pivot(b,0,2.2-i*0.25,-2.6-i*0.55); ball(s,0.42-i*0.06,bd,0,0,0); ball(s,0.28-i*0.03,sc,0,0.35,0,{s:[0.8,1,0.5]});}
+  const st=p; st.update=t=>{ b.position.y=Math.abs(Math.sin(t*2.2))*0.15; b.rotation.z=Math.sin(t*2.2)*0.03;
+    const alert=Math.sin(t*0.8)>0; p.scales.children.forEach(s=>{s.rotation.z=(s.position.x*0.4)+Math.sin(t*28+s.userData.i)*(alert?0.22:0.05);});
+    p.frills.forEach((f,i)=>{f.rotation.z=(i?0.5:-0.5)*(alert?0.4:1)+Math.sin(t*20+i)*(alert?0.15:0);}); p.head.rotation.y=Math.sin(t*0.8)*0.35; p.head.rotation.z=alert?Math.sin(t*1.6)*0.15:0; };
+  return {g,p};};
+
+// A6 Collector: one animated monster: scanning → 5 s transform → rampage → calm
+function collectorAnim(){const g=new THREE.Group(),p={anim:'custom'},wood=0xC9A27A,leaf=0x6FAF4A,dl=0x3F7A3A,rope=0xEFE3C8; const r=pivot(g,0,0,0);
+  legs2(r,0x4A3A2A,2.2,0.6,0.8); cyl(r,1.7,3.2,0x2E6B5E,0,3.6,0,{r2:1.2}); for(let i=0;i<12;i++){const a=i/12*Math.PI*2; cone(r,0.25,0.8,dl,Math.cos(a)*1.65,1.9,Math.sin(a)*1.65,{rx:Math.PI});}
+  const arms=[]; for(const sd of [-1,1]){const a=pivot(r,sd*1.6,4.8,0); box(a,0.8,3.0,0.8,0x4A3A2A,0,-1.4,0); add(a,new THREE.TorusGeometry(0.55,0.15,8,16),M(rope),0,-2.2,0,{rx:Math.PI/2}); arms.push(a);}
+  const head=pivot(r,0,5.6,0); const leaves=pivot(head,0,0,0);
+  for(let i=0;i<18;i++){const a=i/18*Math.PI*2; cone(leaves,0.35,1.6,i%2?leaf:dl,Math.cos(a)*1.2,1.2+Math.sin(a)*1.2,-0.3,{rz:a-Math.PI/2});}
+  for(const sd of [-1,1]){const h=pivot(head,sd*0.8,2.0,-0.2); h.rotation.z=sd*-0.6; cyl(h,0.18,2.8,0x6B4E2E,0,1.3,0,{r2:0.08}); add(h,new THREE.TorusGeometry(0.25,0.1,8,12),M(rope),0,0.3,0,{rx:Math.PI/2});}
+  ball(head,1.1,wood,0,1.2,0.3,{s:[0.95,1.15,0.6]}); box(head,0.5,2.2,0.1,0xFF8FB0,0,1.2,0.95);
+  const calmEyes=pivot(head,0,0,0); ball(calmEyes,0.28,0x1B1F3B,-0.4,1.4,0.85,{s:[1,1.3,0.4]}); ball(calmEyes,0.28,0x1B1F3B,0.4,1.4,0.85,{s:[1,1.3,0.4]});
+  const madEyes=pivot(head,0,0,0); glowEyes(madEyes,0xFF2A2A,-0.4,0.4,1.4,0.95,0.24); madEyes.visible=false;
+  for(let i=0;i<5;i++) cyl(head,0.06,0.7,rope,-0.4+i*0.2,-0.1,0.7);
+  const dev=pivot(arms[1],0,-3.0,0.5); box(dev,1.1,0.8,0.6,0x7A5230,0,0,0); const scr=box(dev,0.7,0.4,0.05,0,0,0.05,0.32,{mat:EYE(0x3BFFB0)}); cyl(dev,0.04,0.8,0x1B1F3B,0.4,0.8,0);
+  const beepMat=EYE(0x3BD16F); const beep=ball(dev,0.15,0,0.4,1.25,0,{mat:beepMat});
+  const lab=document.createElement('div'); p.label=lab;
+  p.update=t=>{ const T=t%16; let s, phase;
+    if(T<6){ phase='Searching: staring at its device'; s=0.3; arms[1].rotation.x=-1.3; arms[1].rotation.z=0.3; arms[0].rotation.x=-0.9; arms[0].rotation.z=-0.5; head.rotation.x=0.45; head.rotation.y=Math.sin(t*0.9)*0.25; beep.visible=Math.sin(t*5)>0; beepMat.color.set(0x3BD16F); beepMat.emissive.set(0x3BD16F); calmEyes.visible=true; madEyes.visible=false; r.position.x=0; }
+    else if(T<11){ const k=(T-6)/5; phase='Orb found! Transforming ('+(5-Math.floor(T-6))+' s)'; s=0.3+0.7*k*k; r.position.x=Math.sin(t*40)*0.08*(1-k*0.5); beep.visible=Math.sin(t*30)>0; beepMat.color.set(0xFF4B4B); beepMat.emissive.set(0xFF4B4B);
+      head.rotation.x=0.45*(1-k); arms[1].rotation.x=-1.3*(1-k); arms[0].rotation.x=-0.9*(1-k); arms[0].rotation.z=-0.5*(1-k)-0.4*k; arms[1].rotation.z=0.3*(1-k)+0.4*k; calmEyes.visible=k<0.5; madEyes.visible=k>=0.5; leaves.scale.setScalar(1+0.3*k); }
+    else { phase='RAMPAGE: fast, hits hard'; s=1.0+Math.sin(t*6)*0.03; r.position.x=0; head.rotation.x=-0.1; head.rotation.y=Math.sin(t*3)*0.3; arms[0].rotation.z=-0.4+Math.sin(t*8)*0.3; arms[1].rotation.z=0.4-Math.sin(t*8)*0.3; arms[0].rotation.x=Math.sin(t*8)*0.4; arms[1].rotation.x=-Math.sin(t*8)*0.4; beep.visible=true; madEyes.visible=true; calmEyes.visible=false; leaves.scale.setScalar(1.3); if(T>15.3){ s=1.0-(T-15.3)/0.7*0.7; } }
+    r.scale.setScalar(s); if(window.__phase!==phase){window.__phase=phase; const el=document.getElementById('phase'); if(el) el.textContent=phase;} };
+  return {g,p};}
+
+// A4 Squeak: sneaky girl pest with changing faces
+squeak4=function(){const g=new THREE.Group(),p={anim:'custom'},pk=0xE8606A,dk=0xB8404E; const b=pivot(g,0,0,0); b.scale.setScalar(0.62); const body=pivot(b,0,0,0);
+  const feet=[]; for(const x of [-0.7,0.7]) feet.push(ball(b,0.5,pk,x,0.3,0.2,{s:[1,0.6,1.4]}));
+  cyl(body,1.6,3.6,pk,0,2.3,0,{r2:1.4}); ball(body,1.4,pk,0,4.1,0);
+  for(const sd of [-1,1]){cyl(body,0.9,0.3,pk,sd*1.2,5.4,-0.1,{rx:Math.PI/2}); cyl(body,0.55,0.32,0xFFB3BC,sd*1.2,5.4,-0.05,{rx:Math.PI/2});}
+  // bow on ear
+  const bow=pivot(body,-1.6,6.0,0.1); for(const sd of [-1,1]) cone(bow,0.35,0.6,0xFF4B9B,sd*0.3,0,0,{rz:sd*Math.PI/2}); ball(bow,0.15,0xFF4B9B,0,0,0);
+  const faces={}; const mk=n=>{const f=pivot(body,0,0,0); f.visible=false; faces[n]=f; return f;};
+  const eye=(f,x,lid,look)=>{ ball(f,0.5,0xFFF8EC,x,4.4,1.1); ball(f,0.16,0x1B1F3B,x+(look||0),4.42,1.56); if(lid) box(f,1.05,0.5,0.4,pk,x,4.4+0.25*lid,1.35,{rz:x>0?-0.15*lid:0.15*lid}); };
+  // sneaky: half-lid eyes looking sideways, small smirk
+  let f=mk('sneaky'); eye(f,-0.55,1,0.18); eye(f,0.55,1,0.18); box(f,0.9,0.12,0.1,0x5A1E2E,0.25,3.3,1.38,{rz:0.25});
+  // laugh: eyes squeezed, huge open mouth
+  f=mk('laugh'); for(const x of [-0.55,0.55]) box(f,0.6,0.1,0.1,0x1B1F3B,x,4.45,1.5,{rz:x>0?0.35:-0.35}); ball(f,1.0,0x5A1E2E,0,3.0,1.0,{s:[1.1,0.85,0.6]}); for(let i=0;i<7;i++) cone(f,0.08,0.25,0xF4F6FA,-0.75+i*0.25,3.65,1.42,{rx:Math.PI}); ball(f,0.5,0xFFB380,0,2.65,1.45,{s:[1.1,0.5,0.8]});
+  // mock: wink + tongue out to the side
+  f=mk('mock'); eye(f,-0.55,0,0); box(f,0.6,0.1,0.1,0x1B1F3B,0.55,4.4,1.5,{rz:-0.2}); ball(f,0.55,0x5A1E2E,0.1,3.15,1.15,{s:[1.2,0.7,0.5]}); ball(f,0.45,0xFFB380,0.45,2.8,1.5,{s:[0.8,1.3,0.5]});
+  // shocked-fake: big round eyes, tiny o mouth (pretending innocent)
+  f=mk('innocent'); for(const x of [-0.55,0.55]){ ball(f,0.6,0xFFF8EC,x,4.45,1.05); ball(f,0.25,0x1B1F3B,x,4.5,1.6); ball(f,0.08,0xFFFFFF,x+0.08,4.6,1.78);} ball(f,0.18,0x5A1E2E,0,3.3,1.38);
+  const arms=[]; for(const sd of [-1,1]){const a=pivot(body,sd*1.6,3.3,0.2); box(a,0.4,1.3,0.4,pk,0,-0.55,0); arms.push(a);}
+  box(body,0.7,0.6,0.08,0xC94858,-0.6,1.8,1.42); for(let i=0;i<6;i++) ball(body,0.12-i*0.01,dk,-0.4-i*0.25,0.9+Math.sin(i)*0.3,-1.3-i*0.15);
+  const seq=[['sneaky',3],['laugh',1.6],['mock',1.8],['innocent',1.6]], tot=seq.reduce((a,x)=>a+x[1],0);
+  p.update=t=>{ let T=t%tot, cur=seq[0][0]; for(const [n,d] of seq){ if(T<d){cur=n;break;} T-=d; }
+    for(const n in faces) faces[n].visible=(n===cur);
+    if(cur==='sneaky'){ body.position.y=-0.5; body.rotation.x=0.25; body.position.x=Math.sin(t*1.2)*0.8; feet.forEach((f,i)=>f.position.y=0.3+Math.max(0,Math.sin(t*6+i*Math.PI))*0.3); arms.forEach((a,i)=>{a.rotation.x=-1.2; a.rotation.z=(i?-0.4:0.4);}); }
+    else if(cur==='laugh'){ body.position.y=Math.abs(Math.sin(t*12))*0.4; body.rotation.x=-0.15; arms.forEach((a,i)=>{a.rotation.x=0; a.rotation.z=(i?1:-1)*(0.6+Math.sin(t*14)*0.3);}); }
+    else if(cur==='mock'){ body.position.y=0; body.rotation.x=0; body.rotation.z=Math.sin(t*6)*0.12; arms[0].rotation.z=-2.4; arms[1].rotation.z=0.3; arms[0].rotation.x=0; }
+    else { body.position.y=0; body.rotation.set(0,0,0); arms.forEach((a,i)=>{a.rotation.x=-0.3; a.rotation.z=(i?0.2:-0.2);}); }
+    if(window.__phase2!==cur){window.__phase2=cur; const el=document.getElementById('phase'); if(el) el.textContent={sneaky:'Sneaking up…',laugh:'Laughing at you',mock:'Wink + tongue out',innocent:'"Who, me?"'}[cur];} };
+  return {g,p};};
+
+// A14 Rollo 2x
+const _rollo=rollo; rollo=function(rolled){const r=_rollo(rolled); r.g.scale.setScalar(2.3); return r;};
+
+// list fixes
+L2[0][3]='2×'; L2[0][4]='Stitched doll, thicker arms and neck, blade fingers. Left: watched (blank). Right: not watched (smiles).';
+L2[1][4]='Cute listener with no eyes. Head frills and back scales perk up and rattle when it hears you; stomps are loud.'; L2[1][5]=[()=>stompy()];
+L2[2]=['M','A6','Collector','0.5× → 1.8×','Loop: stares at its beeping device → orb found, 5 s transform (red eyes, grows) → rampage.',[collectorAnim]];
+L2[3]=['M','A4','Squeak','0.6×','Sneaky girl pest with a bow. Faces change: sneaking, laughing, wink + tongue, "who, me?".',[()=>squeak4()]];
+L2[6][3]='2×';
+
+
+// ===== round 4: mood loops (patrol → heard? → attack!) =====
+function signSprite(txt,col){ const c=document.createElement('canvas'); c.width=c.height=128; const x=c.getContext('2d');
+  x.fillStyle='#fff'; x.strokeStyle='#1B1F3B'; x.lineWidth=10; x.beginPath(); x.arc(64,64,52,0,Math.PI*2); x.fill(); x.stroke();
+  x.fillStyle=col; x.font='900 84px Nunito, Arial Black, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(txt,64,70);
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false})); s.scale.set(1.3,1.3,1); s.renderOrder=10; return s; }
+function moodLoop(p,seq,labels,apply){ const tot=seq.reduce((a,x)=>a+x[1],0);
+  p.update=t=>{ if(p.t0===undefined)p.t0=t; t-=p.t0; let T=t%tot, cur=seq[0][0], k=0; for(const [n,d] of seq){ if(T<d){cur=n;k=T/d;break;} T-=d; } apply(cur,t,k);
+    if(p._m!==cur){ p._m=cur; const el=document.getElementById('phase'); if(el) el.textContent=labels[cur]; } }; }
+const LBL={patrol:'Patrolling (calm)',hear:'Heard something…?',attack:'Found you! Attacking'};
+
+// ---------- Stompy with moods ----------
+stompy=function(){const g=new THREE.Group(),p={anim:'custom'},bd=0x9FD8B0,belly=0xD8F5E0,dk=0x6FAF86,sc=0x9B7BE0,tip=0xFFA6D2; const b=pivot(g,0,0,0);
+  for(const x of [-0.95,0.95]) for(const z of [-1.2,1.2]){ cyl(b,0.5,1.0,dk,x,0.5,z,{r2:0.55}); for(const t of [-0.2,0,0.2]) ball(b,0.12,0xFFFFFF,x+t,0.08,z+0.5); }
+  const body=pivot(b,0,0,0); ball(body,1.8,bd,0,2.3,-0.2,{s:[1.05,0.9,1.35]}); ball(body,1.3,belly,0,1.9,0.6,{s:[1,0.8,1.1]});
+  const head=pivot(body,0,3.0,1.9); ball(head,1.35,bd,0,0,0,{s:[1.1,1,1]});
+  for(const x of [-0.85,0.85]) ball(head,0.25,0xFFB3C8,x,0.2,1.05,{s:[1,0.6,0.4]});
+  const F={}; const mk=n=>{const f=pivot(head,0,0,0); f.visible=false; F[n]=f; return f;};
+  let f=mk('patrol'); add(f,new THREE.TorusGeometry(0.45,0.07,8,20,Math.PI),M(0x5A2A4A),0,-0.2,1.3,{rz:Math.PI}); // closed smile
+  f=mk('hear'); ball(f,0.28,0x5A2A4A,0,-0.35,1.25,{s:[1,1.2,0.5]}); // small "o"
+  f=mk('attack'); ball(f,0.95,0x5A2A4A,0,-0.4,0.95,{s:[1.2,0.85,0.55]}); ball(f,0.45,0xFF8FB0,0,-0.7,1.15,{s:[1,0.5,0.6]});
+  for(let i=0;i<6;i++){ cone(f,0.09,0.3,0xFFFFFF,-0.62+i*0.25,0.2,1.3,{rx:Math.PI}); cone(f,0.08,0.25,0xFFFFFF,-0.5+i*0.2,-1.05,1.15); }
+  const frills=[]; for(const sd of [-1,1]){const fr=pivot(head,sd*0.9,0.9,-0.2); ball(fr,0.5,sc,0,0.5,0,{s:[0.5,1.3,0.25]}); ball(fr,0.3,tip,0,0.8,0.05,{s:[0.5,0.8,0.25]}); frills.push(fr);}
+  const scales=pivot(body,0,0,0); const rows=[[0,3.9,0.6],[0,4.1,-0.4],[0,3.9,-1.4],[0,3.4,-2.2],[-0.75,3.6,0.2],[0.75,3.6,0.2],[-0.8,3.5,-0.9],[0.8,3.5,-0.9],[-0.7,3.1,-1.8],[0.7,3.1,-1.8]];
+  rows.forEach(([x,y,z],i)=>{const s=pivot(scales,x,y,z); ball(s,0.45,sc,0,0.2,0,{s:[0.8,1.1,0.55]}); ball(s,0.25,tip,0,0.5,0.03,{s:[0.8,0.8,0.5]}); s.userData.i=i; s.userData.x=x;});
+  for(let i=0;i<4;i++){const s=pivot(body,0,2.2-i*0.25,-2.6-i*0.55); ball(s,0.42-i*0.06,bd,0,0,0); ball(s,0.28-i*0.03,sc,0,0.35,0,{s:[0.8,1,0.5]});}
+  const q=signSprite('?','#00A2FF'), ex=signSprite('!','#FF4B4B'); q.position.set(0,6.2,1.5); ex.position.set(0,6.2,1.5); g.add(q,ex);
+  moodLoop(p,[['patrol',4],['hear',2.6],['attack',2.6]],LBL,(m,t,k)=>{
+    for(const n in F) F[n].visible=n===m; q.visible=m==='hear'; ex.visible=m==='attack';
+    if(m==='patrol'){ b.position.set(0,Math.abs(Math.sin(t*2.2))*0.15,Math.sin(t*0.5)*0.6); body.rotation.x=0; head.rotation.set(0,Math.sin(t*0.8)*0.3,0);
+      frills.forEach((fr,i)=>fr.rotation.set(0,0,(i?0.6:-0.6)+Math.sin(t*2+i)*0.05)); scales.children.forEach(s=>{s.rotation.set(-0.3,0,s.userData.x*0.4+Math.sin(t*3+s.userData.i)*0.03);}); }
+    else if(m==='hear'){ b.position.y=0; body.rotation.x=-0.05; head.rotation.set(-0.1,Math.sin(t*1.5)*0.15,Math.sin(t*3)*0.25);
+      frills.forEach((fr,i)=>fr.rotation.set(0,0,(i?0.15:-0.15)+Math.sin(t*30+i)*0.12)); scales.children.forEach(s=>{s.rotation.set(-0.1,0,s.userData.x*0.4+Math.sin(t*30+s.userData.i)*0.2);}); q.position.y=6.2+Math.sin(t*6)*0.15; }
+    else { const lunge=k<0.35?-k*1.2:Math.min(1,(k-0.35)*4)*1.4; b.position.set(0,k<0.35?-0.1:Math.abs(Math.sin(t*14))*0.25,lunge); body.rotation.x=k<0.35?0.15:-0.1; head.rotation.set(-0.25,0,0);
+      frills.forEach((fr,i)=>fr.rotation.set(0.9,0,(i?1.2:-1.2))); scales.children.forEach(s=>{s.rotation.set(0.15,0,s.userData.x*0.6+Math.sin(t*45+s.userData.i)*0.25);}); ex.position.y=6.2+Math.abs(Math.sin(t*10))*0.3; }
+  });
+  return {g,p};};
+
+// ---------- Lights-Out goblin with moods ----------
+goblin3=function(){const g=new THREE.Group(),p={anim:'custom'},pu=0x9B6BC9,wr=0x4A4266; const r=pivot(g,0,0,0); r.scale.setScalar(0.85);
+  const legs=[]; for(const sd of [-1,1]){ const l=pivot(r,sd*0.45,1.9,0); box(l,0.45,1.9,0.45,pu,0,-0.95,0); box(l,0.55,0.5,0.6,wr,0,-1.65,0.05); legs.push(l); }
+  const body=pivot(r,0,1.9,0); box(body,1.4,1.6,0.8,pu,0,0.7,0); box(body,1.5,0.35,0.85,wr,0,0.05,0);
+  const head=pivot(body,0,1.7,0.3); ball(head,0.85,pu,0,0.3,0); const ears=[]; for(const sd of [-1,1]){const e=pivot(head,sd*0.6,0.55,0); cone(e,0.3,1.6,pu,sd*0.6,0.1,0,{rz:sd*-1.25}); ears.push(e);}
+  cone(head,0.15,0.3,0xFFC531,0,-0.75,0.4,{rx:Math.PI});
+  const F={}; const mk=n=>{const f=pivot(head,0,0,0); f.visible=false; F[n]=f; return f;};
+  let f=mk('patrol'); for(const x of [-0.32,0.32]){ ball(f,0.17,0,x,0.42,0.72,{mat:EYE(0xFFE066)}); box(f,0.4,0.18,0.12,pu,x,0.55,0.78);} box(f,0.5,0.06,0.06,0x2A1A3A,0,-0.05,0.82);
+  f=mk('hear'); for(const x of [-0.32,0.32]){ ball(f,0.22,0,x,0.45,0.72,{mat:EYE(0xFFE066)}); ball(f,0.08,0x1B1F3B,x+0.06,0.45,0.92);} box(f,0.32,0.06,0.06,0x2A1A3A,0.32,0.82,0.8,{rz:0.4}); ball(f,0.12,0x2A1A3A,0,-0.05,0.82);
+  f=mk('attack'); glowEyes(f,0xFF3030,-0.32,0.32,0.42,0.74,0.16); for(const x of [-0.32,0.32]) box(f,0.42,0.08,0.08,0x2A1A3A,x,0.7,0.8,{rz:x>0?0.5:-0.5});
+  ball(f,0.38,0x2A1A3A,0,-0.1,0.72,{s:[1.4,0.8,0.5]}); for(let i=0;i<7;i++){ cone(f,0.06,0.22,0xE8DDB5,-0.36+i*0.12,0.08,0.86,{rx:Math.PI}); cone(f,0.05,0.18,0xE8DDB5,-0.3+i*0.1,-0.3,0.84); }
+  const aR=pivot(body,0.8,1.2,0.2); box(aR,0.35,1.3,0.35,pu,0,-0.55,0); const lan=pivot(aR,0,-1.4,0); box(lan,0.6,0.9,0.6,0x3A3452,0,-0.5,0); const lm=EYE(0x9B5CFF); box(lan,0.45,0.7,0.62,0,0,-0.5,0,{mat:lm}); const ll=new THREE.PointLight(0xC9A2FF,3,6,2); ll.position.set(0,-0.5,0.4); lan.add(ll);
+  const aL=pivot(body,-0.8,1.2,0.2); box(aL,0.35,1.3,0.35,pu,0,-0.55,0); box(aL,0.45,0.35,0.45,wr,0,-0.9,0);
+  for(let i=0;i<6;i++) ball(r,0.1,pu,0,1.6-i*0.2+Math.sin(i)*0.1,-0.5-i*0.25);
+  const q=signSprite('?','#00A2FF'), ex=signSprite('!','#FF4B4B'); for(const s of [q,ex]){ s.position.set(0,5.6,0.3); r.add(s); }
+  moodLoop(p,[['patrol',4],['hear',2.6],['attack',2.6]],LBL,(m,t,k)=>{
+    for(const n in F) F[n].visible=n===m; q.visible=m==='hear'; ex.visible=m==='attack';
+    if(m==='patrol'){ r.position.set(Math.sin(t*0.6)*0.8,0,0); body.rotation.x=0.2; head.rotation.set(0,Math.sin(t*0.6)*0.4,0); legs.forEach((l,i)=>l.rotation.x=Math.sin(t*4+i*Math.PI)*0.35);
+      aR.rotation.set(-1.0+Math.sin(t*4)*0.15,0,-0.2); aL.rotation.set(Math.sin(t*4+Math.PI)*0.3,0,0); ears.forEach((e,i)=>e.rotation.z=(i?1:-1)*0.0); ll.intensity=3; lm.emissiveIntensity=2.2; }
+    else if(m==='hear'){ legs.forEach(l=>l.rotation.x=0); body.rotation.x=0.05; head.rotation.set(-0.1,Math.sin(t*2)*0.6,Math.sin(t*4)*0.1); ears.forEach((e,i)=>e.rotation.z=(i?-1:1)*0.35+Math.sin(t*20+i)*0.05);
+      aR.rotation.set(-1.6,0,-0.4); aL.rotation.set(0,0,0.2); q.position.y=5.6+Math.sin(t*6)*0.15; }
+    else { body.rotation.x=0.45; head.rotation.set(-0.35,0,0); ears.forEach((e,i)=>e.rotation.z=(i?1:-1)*0.5); legs.forEach((l,i)=>l.rotation.x=Math.sin(t*12+i*Math.PI)*0.6);
+      r.position.z=Math.min(1.5,k*3); aR.rotation.set(-2.6,0,-0.3); aL.rotation.set(-1.4+Math.sin(t*12)*0.3,0,0.4); const fl=Math.sin(t*20)>0; ll.intensity=fl?6:1; lm.emissiveIntensity=fl?4:1; ex.position.y=5.6+Math.abs(Math.sin(t*10))*0.3; }
+  });
+  return {g,p};};
+
+// ---------- Rollo with moods (2x): patrol → hear → angry → curl → roll ----------
+function rolloMood(){const g=new THREE.Group(),p={anim:'custom'},st=0x9A8F80,dk=0x6E6457,moss=0x6FAF4A; const r=pivot(g,0,0,0); r.scale.setScalar(2.3);
+  const feet=[]; for(const x of [-0.7,0.7]) feet.push(ball(r,0.55,dk,x,0.4,0,{s:[1.2,0.8,1.2]}));
+  const core=pivot(r,0,2.4,0); ball(core,1.8,st,0,0,0); const mossTop=ball(core,1.2,moss,0,1.2,0,{s:[1.2,0.4,1.2]});
+  const cracks=pivot(core,0,0,0); for(const a of [0.3,1.5,2.8,4.2]) box(cracks,0.08,0.08,3.5,dk,0,0,0,{ry:a,rx:0.3}); cracks.visible=false;
+  const F={}; const mk=n=>{const f=pivot(core,0,0,0); f.visible=false; F[n]=f; return f;};
+  let f=mk('patrol'); for(const x of [-0.55,0.55]){ ball(f,0.17,0,x,0.4,1.65,{mat:EYE(0xFFC531)}); box(f,0.5,0.22,0.15,st,x,0.52,1.68);} box(f,0.8,0.12,0.1,0x2A2620,0,-0.4,1.72);
+  f=mk('hear'); for(const x of [-0.55,0.55]) ball(f,0.24,0,x,0.42,1.62,{mat:EYE(0xFFC531)}); box(f,0.45,0.12,0.12,dk,0.55,0.85,1.62,{rz:0.35}); box(f,0.45,0.12,0.12,dk,-0.55,0.75,1.65); ball(f,0.14,0x2A2620,0,-0.4,1.72);
+  f=mk('attack'); glowEyes(f,0xFF3B1F,-0.55,0.55,0.4,1.65,0.2); for(const x of [-0.55,0.55]) box(f,0.6,0.16,0.16,dk,x,0.72,1.62,{rz:x>0?0.5:-0.5}); box(f,1.0,0.3,0.12,0x2A2620,0,-0.45,1.7); for(let i=0;i<4;i++) box(f,0.14,0.14,0.05,0xE9E3D8,-0.3+i*0.2,-0.36,1.77);
+  const arms=[]; for(const sd of [-1,1]){const a=pivot(r,sd*1.9,3.0,0); a.rotation.z=sd*0.5; ball(a,0.7,st,0,-0.6,0,{s:[1,1.4,1]}); ball(a,0.6,dk,0,-1.6,0); arms.push(a);}
+  const q=signSprite('?','#00A2FF'), ex=signSprite('!','#FF4B4B'); for(const s of [q,ex]){ s.position.set(0,5.0,0); s.scale.set(0.7,0.7,1); r.add(s); }
+  const labels={patrol:'Patrolling (sleepy)',hear:'Heard something…?',angry:'Found you! Angry',curl:'Curling up (2 s)',roll:'ROLLING at you'};
+  moodLoop(p,[['patrol',4],['hear',2.4],['angry',1.4],['curl',2],['roll',2.6]],labels,(m,t,k)=>{
+    const face=m==='curl'||m==='roll'?'none':(m==='angry'?'attack':m); for(const n in F) F[n].visible=n===face; q.visible=m==='hear'; ex.visible=m==='angry'||m==='curl';
+    const ball_=m==='curl'||m==='roll'; cracks.visible=ball_;
+    if(m==='patrol'){ r.position.set(Math.sin(t*0.5)*0.8,0,0); core.rotation.set(0,0,Math.sin(t*2)*0.05); core.position.y=2.4; arms.forEach((a,i)=>{a.visible=true; a.rotation.set(Math.sin(t*2+i*Math.PI)*0.3,0,(i?1:-1)*0.5);}); feet.forEach(f=>f.visible=true); mossTop.visible=true; }
+    else if(m==='hear'){ core.rotation.set(0,Math.sin(t*1.5)*0.4,Math.sin(t*3)*0.12); arms.forEach((a,i)=>a.rotation.set(0,0,(i?1:-1)*0.3)); q.position.y=5.0+Math.sin(t*6)*0.1; }
+    else if(m==='angry'){ core.rotation.set(0.1,0,Math.sin(t*30)*0.04); arms.forEach((a,i)=>a.rotation.set(-0.6+Math.sin(t*16)*0.2,0,(i?1:-1)*0.9)); r.position.y=Math.abs(Math.sin(t*12))*0.1; }
+    else if(m==='curl'){ const e=Math.min(1,k*1.2); arms.forEach((a,i)=>{a.rotation.set(0,0,(i?1:-1)*(0.9-e*1.4)); a.visible=e<0.85;}); feet.forEach(f=>f.visible=e<0.6); core.position.y=2.4-e*0.6; core.rotation.x=e*1.2; mossTop.visible=e<0.9; r.position.y=0; }
+    else { arms.forEach(a=>a.visible=false); feet.forEach(f=>f.visible=false); core.position.y=1.8; core.rotation.x=t*6; r.position.z=Math.min(2.5,k*5); }
+  });
+  return {g,p};}
+
+L2[1][4]='Moods loop: patrolling (closed smile) → heard something? (small "o", frills and scales rattle) → found you (big mouth, frills back, lunges). No eyes: a listener.';
+L2[4]=['M','A7','Lights-Out goblin','0.8×','Moods loop: patrolling (half-lid eyes) → heard something? (ears up, looks around) → found you (red eyes, teeth, lantern flashing, charges).',[()=>goblin3()]];
+L2[6]=['M','A14','Rollo','2×','Moods loop: patrolling (sleepy) → heard something? → angry → curls up (2 s) → rolls at you.',[rolloMood]];
+
+
+// ===== round 5: faces + moods + transforms for everyone else =====
+function faceKit(par,y,z,s,skin,moods){ const F={}; const root=pivot(par,0,y,z); root.scale.setScalar(s);
+  const mk=n=>{const f=pivot(root,0,0,0); f.visible=false; F[n]=f; return f;};
+  const sclera=(f,x,r)=>ball(f,r||0.32,0xFFFFFF,x,0,0,{s:[1,1.1,0.5]});
+  const pupil=(f,x,r,dx,dy)=>ball(f,r||0.14,0x1B1F3B,x+(dx||0),dy||0,0.16,{s:[1,1,0.5]});
+  const brow=(f,x,rz,dy)=>box(f,0.42,0.09,0.08,0x1B1F3B,x,0.42+(dy||0),0.12,{rz});
+  for(const m of moods){ const f=mk(m);
+    if(m==='patrol'){ for(const x of [-0.42,0.42]){ sclera(f,x); pupil(f,x); box(f,0.7,0.2,0.3,skin,x,0.2,0.1);} box(f,0.45,0.06,0.06,0x2A1A2A,0,-0.5,0.12); }
+    if(m==='hear'){ for(const x of [-0.42,0.42]){ sclera(f,x,0.38); pupil(f,x,0.13,0.08);} brow(f,0.42,0.35,0.12); brow(f,-0.42,0,0.05); ball(f,0.12,0x2A1A2A,0,-0.5,0.12,{s:[1,1.3,0.5]}); }
+    if(m==='attack'){ for(const x of [-0.42,0.42]){ ball(f,0.24,0,x,0,0.05,{mat:EYE(0xFF3030)}); brow(f,x,x>0?0.55:-0.55,0.02);} ball(f,0.36,0x2A1218,0,-0.55,0.05,{s:[1.5,0.8,0.5]}); for(let i=0;i<6;i++){ cone(f,0.05,0.18,0xF4F6FA,-0.38+i*0.15,-0.38,0.15,{rx:Math.PI}); cone(f,0.05,0.15,0xF4F6FA,-0.3+i*0.12,-0.75,0.13);} }
+    if(m==='happy'){ for(const x of [-0.42,0.42]) add(f,new THREE.TorusGeometry(0.2,0.05,6,14,Math.PI),M(0x1B1F3B),x,-0.05,0.12); add(f,new THREE.TorusGeometry(0.3,0.06,6,16,Math.PI),M(0x2A1A2A),0,-0.35,0.12,{rz:Math.PI}); for(const x of [-0.6,0.6]) ball(f,0.14,0xFF9FB8,x,-0.25,0.08,{s:[1,0.6,0.4]}); }
+    if(m==='scared'){ for(const x of [-0.42,0.42]){ sclera(f,x,0.4); pupil(f,x,0.07);} for(const x of [-0.42,0.42]) brow(f,x,x>0?-0.4:0.4,0.18); for(let i=0;i<4;i++) box(f,0.14,0.05,0.05,0x2A1A2A,-0.21+i*0.14,-0.5+(i%2)*0.06,0.12,{rz:i%2?0.6:-0.6}); ball(f,0.1,0,0.7,0.35,0.05,{mat:D(0x7FE7FF,.9),s:[0.8,1.3,0.5]}); }
+    if(m==='smug'){ for(const x of [-0.42,0.42]){ sclera(f,x); pupil(f,x,0.13,0.1); box(f,0.7,0.24,0.3,skin,x,0.22,0.1,{rz:x>0?-0.15:0.15});} box(f,0.5,0.07,0.06,0x2A1A2A,0.12,-0.48,0.12,{rz:0.3}); }
+    if(m==='sleepy'){ for(const x of [-0.42,0.42]) box(f,0.4,0.06,0.06,0x1B1F3B,x,0,0.12); box(f,0.3,0.06,0.06,0x2A1A2A,0,-0.5,0.12); }
+  }
+  F.show=n=>{ for(const k in F) if(F[k]&&F[k].isObject3D) F[k].visible=(k===n); }; return F; }
+function signs(par,y,s){ const q=signSprite('?','#00A2FF'), ex=signSprite('!','#FF4B4B'); for(const g of [q,ex]){ g.position.set(0,y,0); g.scale.set(s||1.3,s||1.3,1); par.add(g);} return {q,ex,show(m){q.visible=m==='hear'; ex.visible=m==='attack'||m==='rage';}}; }
+
+// ---------- Mannequin: watched / not watched loop ----------
+function mannequinAnim(){ const r=doll(false); const p=r.p, g=r.g; p.anim='custom';
+  const sm=pivot(p.head,0,0,0); box(sm,1.3,0.38,0.1,0x141B30,0.45,2.35,0.86); for(let i=0;i<7;i++) cone(sm,0.05,0.16,0xF4F6FA,-0.08+i*0.18,2.47,0.92,{rx:Math.PI}); glowEyes(sm,0xFF4B4B,0.75,0.75,3.05,0.9,0.06); sm.visible=false;
+  const lbl={watched:'Watched: frozen, blank face',free:'Nobody watching: SMILES and creeps closer',caught:'Caught! Freezes again'};
+  moodLoop(p,[['watched',3],['free',3.2],['caught',1.2]],lbl,(m,t,k)=>{
+    if(m==='watched'){ sm.visible=false; g.position.z=0; p.head.rotation.set(0,0,0); p.aL.rotation.set(0,0,-0.12); p.aR.rotation.set(0,0,0.12); }
+    else if(m==='free'){ sm.visible=true; g.position.z=k*2.0; p.head.rotation.set(0.1,0,Math.sin(t*2)*0.25); p.aL.rotation.set(-0.9*k,0,-0.3); p.aR.rotation.set(-0.9*k,0,0.3); g.position.y=Math.abs(Math.sin(t*6))*0.1; }
+    else { sm.visible=false; p.head.rotation.set(0,0,0.25); g.position.y=0; }
+  }); return r; }
+
+// ---------- Grubs with colour behaviours ----------
+grubs=function(){ const g=new THREE.Group(),p={anim:'custom'}; const all=[];
+  [[0xE8505A,'red'],[0x4CC26A,'green'],[0xF2C230,'yellow'],[0x9AA5B1,'grey'],[0x2A2D3A,'black']].forEach(([c,k],i)=>{ const x=-4+i*2; const gb=pivot(g,x,0,0);
+    const bod=pivot(gb,0,0,0); ball(bod,0.7,c,0,0.8,0,{s:[1,1.25,0.9]});
+    const F=faceKit(bod,1.05,0.6,0.62,c,['patrol','hear',k==='red'||k==='grey'?'attack':k==='green'?'happy':k==='yellow'?'smug':'scared']);
+    const extra=pivot(gb,0,0,0); extra.visible=false;
+    if(k==='red') for(const dx of [-0.3,0,0.3]) cone(extra,0.12,0.5,0,dx,2.0,0,{mat:EYE(0xFF7A1A)});
+    if(k==='green'){ box(extra,0.5,0.5,0.15,0xFFFFFF,0,2.2,0); box(extra,0.1,0.35,0.17,0xFF4B4B,0,2.2,0); box(extra,0.35,0.1,0.17,0xFF4B4B,0,2.2,0); }
+    if(k==='yellow') ball(extra,0.25,0,0,2.2,0,{mat:EYE(0xFFC531)});
+    if(k==='grey') for(let t=0;t<3;t++) box(extra,0.6,0.05,0.05,0xC9D3EA,-1.0,0.6+t*0.3,0);
+    all.push({k,gb,bod,F,extra,x});});
+  const lbl={patrol:'Wandering',hear:'Noticed you',act:'Red: skill · Green: drops health · Yellow: gloats with rare loot · Grey: fast attack · Black: runs and hides'};
+  moodLoop(p,[['patrol',3],['hear',1.6],['act',3.2]],lbl,(m,t,k)=>{ all.forEach((o,i)=>{ const a=o.k==='red'||o.k==='grey'?'attack':o.k==='green'?'happy':o.k==='yellow'?'smug':'scared';
+    o.F.show(m==='act'?a:m); o.extra.visible=m==='act'; o.gb.position.set(o.x,0,0); o.bod.scale.setScalar(1); o.bod.rotation.set(0,0,0);
+    if(m==='patrol'){ o.gb.position.y=Math.abs(Math.sin(t*5+i))*0.15; o.bod.rotation.y=Math.sin(t*1.3+i)*0.4; }
+    else if(m==='hear'){ o.bod.rotation.z=Math.sin(t*4+i)*0.15; }
+    else { if(o.k==='red'){ o.bod.scale.setScalar(1+Math.sin(t*12)*0.05); o.extra.scale.setScalar(1+Math.sin(t*10)*0.2);}
+      if(o.k==='green'){ o.gb.position.y=Math.abs(Math.sin(t*6))*0.5; o.extra.position.y=k*0.6; }
+      if(o.k==='yellow'){ o.bod.rotation.y=Math.sin(t*3)*0.5; o.extra.rotation.y=t*3; }
+      if(o.k==='grey'){ o.gb.position.z=Math.sin(t*10)*0.6; }
+      if(o.k==='black'){ o.gb.position.z=-k*2.2; o.bod.scale.setScalar(1-k*0.5); o.bod.rotation.y=Math.PI*Math.min(1,k*3); } } }); });
+  return {g,p}; };
+
+// ---------- Shadow Follower: grows as it gets closer ----------
+function shadowAnim(){ const g=new THREE.Group(),p={anim:'custom'}; const blk=new THREE.MeshStandardMaterial({color:0x0B0E1A,roughness:1});
+  const small=pivot(g,0,0,0); ball(small,0.7,0,0,0.8,0,{mat:blk,s:[1,1.2,1]}); for(const e of [-0.25,0.25]){ ball(small,0.22,0xFFFFFF,e,1.0,0.6,{s:[1,1.2,0.4]}); ball(small,0.09,0x1B1F3B,e,1.0,0.7,{s:[1,1,0.5]}); }
+  const big=pivot(g,0,0,0); cone(big,1.6,8,0,0,4,0,{mat:blk}); ball(big,1.4,0,0,7.4,0,{mat:blk}); for(const sd of [-1,1]) cone(big,0.35,1.8,0,sd*0.7,8.8,0,{mat:blk,rz:sd*-0.3});
+  const wisps=[]; for(let i=0;i<8;i++){const a=i/8*Math.PI*2; const w=pivot(big,Math.cos(a)*1.4,3+i%3,Math.sin(a)*1.4); for(let k=0;k<5;k++) ball(w,0.35-k*0.05,0,Math.cos(a)*k*0.4,k*0.35,Math.sin(a)*k*0.4,{mat:blk}); wisps.push(w);}
+  glowEyes(big,0xFFE6B0,-0.45,0.45,7.6,1.3,0.16); const grin=box(big,1.1,0.08,0.05,0,0,7.0,1.35,{mat:EYE(0xFFE6B0)});
+  const lbl={spot:'Spotted you: small and cute, follows',grow:'Getting closer… growing',close:'Right behind you!'};
+  moodLoop(p,[['spot',3],['grow',4],['close',2]],lbl,(m,t,k)=>{
+    if(m==='spot'){ small.visible=true; big.visible=false; small.scale.setScalar(1); small.position.set(Math.sin(t*1.2)*1.5,Math.abs(Math.sin(t*5))*0.3,0); }
+    else if(m==='grow'){ small.visible=k<0.25; big.visible=k>=0.15; const s=0.12+0.88*Math.max(0,(k-0.15)/0.85); big.scale.setScalar(s); small.scale.setScalar(1+k*3); small.position.set(0,0,0); wisps.forEach((w,i)=>w.rotation.y=t+i); }
+    else { small.visible=false; big.visible=true; big.scale.setScalar(1+Math.sin(t*8)*0.02); wisps.forEach((w,i)=>{w.rotation.y=t*2+i; w.rotation.z=Math.sin(t*3+i)*0.3;}); grin.scale.x=1.2; }
+  }); return {g,p}; }
+
+// ---------- Chef: offer → refused → grows + attacks ----------
+function chefAnim(){ const g=new THREE.Group(),p={anim:'custom'},coat=0xF4EEE2; const r=pivot(g,0,0,0); r.scale.setScalar(1.5);
+  legs2(r,0x1B1F3B,1.4,0.5,0.75); ball(r,1.6,coat,0,2.8,0,{s:[1,1.05,0.9]}); box(r,2.4,1.8,0.2,0xB8302A,0,2.2,1.3);
+  const head=pivot(r,0,4.2,0); cyl(head,1.0,1.3,0x8A8F99,0,0.6,0,{mat:M(0x8A8F99,{metalness:.6,roughness:.35})}); const lid=pivot(head,0,1.3,0); cyl(lid,1.15,0.15,0x5B6280,0,0,0); ball(lid,0.15,0x5B6280,0,0.15,0);
+  for(const sd of [-1,1]) box(head,0.4,0.2,0.3,0x5B6280,sd*1.15,0.9,0); box(head,1.6,0.42,0.1,0x141B30,0,0.75,0.97);
+  const F=faceKit(head,0.78,1.0,0.6,0x141B30,['happy','hear','attack']);
+  const steam=pivot(head,0,0,0); for(let i=0;i<3;i++) ball(steam,0.25,0,-0.5+i*0.5,2.0+i*0.2,0,{mat:D(0xE9EEF4,.35)});
+  const arms=[]; for(const sd of [-1,1]){const a=pivot(r,sd*1.5,3.4,0); box(a,0.55,1.6,0.55,coat,0,-0.7,0); box(a,0.6,0.5,0.6,0x1B1F3B,0,-1.6,0); arms.push(a);}
+  const tray=pivot(arms[1],0,-1.9,0.2); box(tray,1.4,0.08,0.9,0xC9CED6,0,0,0); [[0x3BD16F,-0.4],[0x9B5CFF,0],[0xFF4B4B,0.4]].forEach(([c,x])=>cyl(tray,0.13,0.45,0,x,0.27,0,{mat:EYE(c)}));
+  const cleaver=pivot(arms[1],0,-2.0,0); cyl(cleaver,0.07,0.6,0x5B3A1E,0,0,0); box(cleaver,1.2,1.0,0.08,0xC9CED6,0.2,-0.7,0,{mat:M(0xC9CED6,{metalness:.7,roughness:.25})}); cleaver.visible=false;
+  const S=signs(r,6.6,1);
+  const lbl={offer:'"Try a potion?" (random good or bad)',hear:'You said no…?',rage:'REFUSED! Grows and attacks'};
+  moodLoop(p,[['offer',3.5],['hear',1.6],['rage',3.4]],lbl,(m,t,k)=>{ S.show(m);
+    if(m==='offer'){ F.show('happy'); r.scale.setScalar(1.5); tray.visible=true; cleaver.visible=false; steam.visible=true; lid.position.y=1.3; arms[1].rotation.set(-1.2,0,0); arms[0].rotation.set(0,0,-0.2); head.rotation.set(0,Math.sin(t)*0.2,0); r.position.y=0; }
+    else if(m==='hear'){ F.show('hear'); head.rotation.set(0,0,Math.sin(t*3)*0.15); steam.visible=false; }
+    else { F.show('attack'); tray.visible=false; cleaver.visible=true; const s=1.5+0.5*Math.min(1,k*2.5); r.scale.setScalar(s); lid.position.y=1.3+Math.max(0,Math.sin(t*12))*0.4; arms[1].rotation.set(0,0,2.4+Math.sin(t*10)*0.5); arms[0].rotation.set(-0.5,0,-0.6); r.position.y=Math.abs(Math.sin(t*8))*0.15; head.rotation.set(-0.15,0,0); }
+  }); return {g,p}; }
+
+// ---------- Salamander: moods + split ----------
+function salaAnim(){ const g=new THREE.Group(),p={anim:'custom'};
+  const one=(s)=>{const q=pivot(g,0,0,0); q.scale.setScalar(s); const parts=pivot(q,0,0,0); for(let i=0;i<7;i++){ball(parts,0.9-i*0.07,0xE8604A,0,0.8,1.8-i*0.75,{s:[1.1,0.7,1]}); ball(parts,0.16,0,0,1.35,1.8-i*0.75,{mat:EYE(0xFFC531)});}
+    const hd=pivot(q,0,0.9,2.8); ball(hd,0.95,0xE8604A,0,0,0,{s:[1,0.7,1.3]}); const F=faceKit(hd,0.15,1.15,0.7,0xE8604A,['sleepy','hear','attack']);
+    for(const sd of [-1,1]) for(const zz of [1.4,-1.0]) box(q,0.3,0.3,0.9,0xB8402E,sd*1.0,0.3,zz,{ry:sd*0.6}); return {q,F,hd};};
+  const big=one(1.4), s1=one(0.5), s2=one(0.5); for(let i=0;i<6;i++) box(g,0.8,0.04,1.2,0,(i%2?0.5:-0.5),0.03,-4-i*1.2,{mat:EYE(0xFF7A1A)});
+  const S=signs(g,4.0,1.1); const lbl={patrol:'Slow patrol, hot trail',hear:'Heard something…?',attack:'Attack!',split:'Hit! Splits into 2 fast pieces'};
+  moodLoop(p,[['patrol',3],['hear',1.6],['attack',2],['split',2.6]],lbl,(m,t,k)=>{ S.show(m);
+    const f=m==='patrol'?'sleepy':m==='hear'?'hear':'attack'; [big,s1,s2].forEach(o=>o.F.show(f));
+    if(m!=='split'){ big.q.visible=true; s1.q.visible=s2.q.visible=false; big.q.scale.setScalar(1.4); big.q.rotation.y=m==='patrol'?Math.sin(t*0.8)*0.2:0; big.q.position.z=m==='attack'?Math.sin(t*6)*0.4:0; big.hd.rotation.y=m==='hear'?Math.sin(t*2)*0.4:0; }
+    else { const e=Math.min(1,k*2.5); big.q.scale.setScalar(1.4*(1-e)); big.q.visible=e<1; s1.q.visible=s2.q.visible=true; s1.q.position.set(-3*e,0,Math.sin(t*8)*0.3); s2.q.position.set(3*e,0,Math.cos(t*8)*0.3); s1.q.rotation.y=-0.6*e; s2.q.rotation.y=0.6*e; }
+  }); return {g,p}; }
+
+// ---------- generic mood wrapper for builders with p.head ----------
+function withMoods(build,{y,z,s,skin,grow,labels,hideEyes,signY,signS}){ return ()=>{ const r=build(); const p=r.p; p.anim='custom';
+  if(hideEyes) p.head.children.forEach(c=>{ if(c.material&&c.material.emissive&&c.material.emissiveIntensity>1) c.visible=false; if(c.isPointLight) c.visible=false; });
+  const F=faceKit(p.head,y,z,s,skin,['patrol','hear','attack']); const S=signs(r.g,signY||6,signS||1.3); const base=r.g.scale.x;
+  moodLoop(p,[['patrol',3.2],['hear',1.8],['attack',2.8]],labels||LBL,(m,t,k)=>{ F.show(m); S.show(m);
+    if(m==='patrol'){ r.g.scale.setScalar(base); p.head.rotation.set(0,Math.sin(t*0.7)*0.35,0); if(p.aL){p.aL.rotation.x=Math.sin(t*2)*0.2; p.aR.rotation.x=-Math.sin(t*2)*0.2;} r.g.position.y=0; }
+    else if(m==='hear'){ p.head.rotation.set(-0.05,Math.sin(t*2)*0.5,Math.sin(t*3)*0.12); }
+    else { if(grow) r.g.scale.setScalar(base*(1+grow*Math.min(1,k*2.5))); p.head.rotation.set(-0.15,0,0); if(p.aL){p.aL.rotation.x=-1.2+Math.sin(t*10)*0.4; p.aR.rotation.x=-1.2-Math.sin(t*10)*0.4;} r.g.position.y=Math.abs(Math.sin(t*8))*0.1; }
+    if(p.crown) p.crown.rotation.y=t*(m==='attack'?3:0.8); if(p.tails) p.tails.children.forEach((c,i)=>{c.rotation.z=(i-4)*(m==='attack'?0.42:0.3)+Math.sin(t*(m==='attack'?6:2)+i)*0.15;}); });
+  return r; }; }
+
+L2[0]=['M','A1','Mannequin','2×','Loop: watched (frozen, blank) → nobody watching (smiles, creeps closer, blades up) → caught (freezes).',[mannequinAnim]];
+L2[7][4]='Loop: wander → notice you → act by colour: red fire skill (angry), green happy + drops health, yellow gloats with rare loot, grey angry fast dash, black scared, runs and hides.';
+L2[8]=['O','F7','Shadow Follower','0.5× → 2×','Loop: spots you (small, cute eyes) → grows as it gets closer → tall smoke with glowing grin.',[shadowAnim]];
+L2[9]=['O','F8','Chef','1.5× → 2×','Loop: offers a potion (happy) → you refuse (?) → angry, grows to 2×, lid rattles, cleaver attack.',[chefAnim]];
+L2[10]=['O','F9','Salamander','1.4×','Loop: slow patrol (sleepy) → hears (?) → attacks (!) → gets hit and splits into 2 fast pieces.',[salaAnim]];
+L2[11]=['O','F10','Nine-Tail Fox','1.6× → 2×','Loop: calm → hears (?) → angry: red eyes, tails flare, grows to 2×.',[withMoods(fox16,{y:0.35,z:0.62,s:0.4,skin:0xFFC531,grow:0.25,hideEyes:true,signY:5.2,signS:1})]];
+L2[13]=['B','B1','Night Manager','boss','Loop: bored patrol → hears (?) → furious, charges (!).',[withMoods(nightManager,{y:0.7,z:0.62,s:0.45,skin:0xC9B0A0,hideEyes:true,signY:10.5,signS:1.6})]];
+L2[14]=['B','B2','Block Golem','boss','Loop: idle → hears (?) → angry, swings (!) and grows a bit.',[withMoods(blockGolem,{y:1.1,z:1.12,s:0.9,skin:0x8A7A62,grow:0.12,hideEyes:true,signY:11,signS:1.8})]];
+L2[15]=['B','B7','Orb Titan','boss','Loop: idle → hears (?) → ENRAGED: grows 25%, orbs spin fast, red eyes.',[withMoods(orbTitan,{y:0.7,z:0.62,s:0.45,skin:0xC9B0FF,grow:0.25,hideEyes:true,signY:16,signS:2.2})]];
+L2[7][5]=[()=>grubs()];
+
+const GROUPS=[{id:'M',name:'Main 7'},{id:'O',name:'Others 6'},{id:'B',name:'Bosses 3'}];
+const L=L2;
+// ---------- show ----------
+let shown=[];
+const root=new THREE.Group(); scene.add(root);
+function dispose(o){o.traverse(n=>{if(n.geometry)n.geometry.dispose();if(n.material&&n.material.dispose)n.material.dispose();})}
+function list(){return L.filter(x=>x[0]===GROUPS[grp].id);}
+function rebuild(){
+  root.children.slice().forEach(ch=>{root.remove(ch);dispose(ch)}); shown=[];
+  root.position.set(0,0,0); root.updateMatrixWorld(true);
+  const m=list()[cur], items=[];
+  if(showPlayer) items.push({b:player(),col:0xE9EEF4});
+  m[5].forEach((f,i)=>items.push({b:f(),col:m[6]==='forms'?(i?0xFF4B4B:0x3BD16F):[0x00A2FF,0x9B5CFF][i%2]}));
+  let x=0; const gap=1.6;
+  items.forEach((it,i)=>{
+    const g=it.b.g; root.add(g); root.updateMatrixWorld(true);
+    const bb=new THREE.Box3().setFromObject(g), w=Math.max(bb.max.x-bb.min.x, 2.4), dpt=bb.max.z-bb.min.z;
+    g.position.set(x+w/2-(bb.min.x+bb.max.x)/2, 0.25, -(bb.min.z+bb.max.z)/2);
+    const pad=new THREE.Mesh(new THREE.CylinderGeometry(Math.max(w,dpt)/2+0.4,Math.max(w,dpt)/2+0.6,0.25,40),new THREE.MeshStandardMaterial({color:it.col,roughness:.6}));
+    pad.position.set(x+w/2,0.12,0); pad.receiveShadow=true; root.add(pad);
+    x+=w+gap+0.8; g.userData.phase=i*1.3; shown.push(it.b);
+  });
+  root.position.x=-(x-gap-0.8)/2; root.updateMatrixWorld(true);
+  fitCam(); card();
+}
+function card(){ window.__phase=window.__phase2=null;
+  const m=list()[cur], f=FIN[fin];
+  const extra=m[6]==='forms'?'<p><b style="font-size:14px">Green pad = calm form, red pad = triggered form.</b></p>':'';
+  document.getElementById('card').innerHTML=`<b>${m[1]} · ${m[2]}</b><span class="tag" style="background:#FFE08A">${m[3]}</span><span class="tag" style="background:${fin?'#3BD16F':'#fff'}">${fin?'Mesh':'Parts'}</span><p>${m[4]}</p>${extra}<p id="phase" style="font-weight:800;color:#FF4B4B;min-height:1em"></p><p>${showPlayer?'The yellow-blue figure is a normal player, for size. ':''}${f.d}</p>`;
+}
+function chips(sel,items,get,set){
+  const el=document.querySelector(sel); el.innerHTML='';
+  items.forEach((it,i)=>{const b=document.createElement('button');b.textContent=it;b.setAttribute('aria-pressed',get()===i);
+    b.onclick=()=>{set(i);drawChips();rebuild(); const a=el.children[i]; a&&a.scrollIntoView({inline:'center',block:'nearest'});};el.appendChild(b);});
+}
+function drawChips(){
+  chips('.sty',GROUPS.map(g=>g.name),()=>grp,i=>{grp=i;cur=0;});
+  chips('.mon',list().map(m=>m[1]+' '+m[2]),()=>cur,i=>{cur=i;});
+  chips('.fin',[...FIN.map(f=>f.name),showPlayer?'Hide player':'Show player'],()=>fin,i=>{if(i===2)showPlayer=!showPlayer; else fin=i;});
+}
+drawChips();
+function fitCam(){
+  const bb=new THREE.Box3().setFromObject(root); const sz=bb.getSize(new THREE.Vector3()), c=bb.getCenter(new THREE.Vector3());
+  const vf=THREE.MathUtils.degToRad(cam.fov)/2, hf=Math.atan(Math.tan(vf)*cam.aspect);
+  const portrait=cam.aspect<1, hpad=portrait?2.2:2.05;
+  const d=Math.max((sz.x/2)/Math.tan(hf)*1.1, (sz.y*hpad/2)/Math.tan(vf))+sz.z/2;
+  const ty=c.y+sz.y*0.04; ctl.target.set(c.x, ty, 0); cam.position.set(c.x, ty+d*0.12, d); ctl.maxDistance=Math.max(40,d*1.8); ctl.update();
+}
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h);cam.aspect=w/h;cam.fov=w<h?55:40;cam.updateProjectionMatrix();if(root.children.length)fitCam()}
+addEventListener('resize',resize); resize(); rebuild();
+addEventListener('keydown',e=>{const n=list().length; if(e.key==='ArrowRight'){cur=(cur+1)%n;drawChips();rebuild();} if(e.key==='ArrowLeft'){cur=(cur-1+n)%n;drawChips();rebuild();}});
+
+const clk=new THREE.Clock();
+renderer.setAnimationLoop(()=>{
+  const t=clk.getElapsedTime();
+  for(const r of shown){const p=r.p, ph=r.g.userData.phase||0;
+    if(p.update){ p.update(t); continue; }
+    if(p.key) p.key.rotation.z=t*3;
+    if(p.crown) p.crown.rotation.y=t*0.8;
+    if(p.beep&&p.anim!=='rage') p.beep.visible=Math.sin(t*4)>-0.3;
+    switch(p.anim){
+      case 'stiff': if(p.head) p.head.rotation.y=Math.sin(t*5+ph)>0.985?0.6:0; break;
+      case 'scurry': if(p.body){p.body.position.y=Math.abs(Math.sin(t*9+ph))*0.08;} if(p.tail)p.tail.rotation.y=Math.sin(t*4)*0.4; break;
+      case 'blob': if(p.body){const s=1+Math.sin(t*2+ph)*0.04; p.body.scale.set(1/s,s,1/s);} break;
+      case 'hop': if(p.body){p.body.position.y=Math.max(0,Math.sin(t*3))*0.5;} break;
+      case 'spin': if(p.spin)p.spin.rotation.y=t*1.5; break;
+      case 'roll': if(p.body)p.body.position.z=Math.sin(t*0.8)*1.2; break;
+      case 'float': if(p.body)p.body.position.y=Math.sin(t*1.5+ph)*0.25; if(p.aL){p.aL.rotation.z=-0.3+Math.sin(t*12)*0.4; p.aR.rotation.z=0.3-Math.sin(t*12)*0.4;} break;
+      case 'count': if(p.head)p.head.rotation.x=Math.sin(t*2)*0.08; break;
+      case 'trap': if(p.spikes)p.spikes.position.y=0.2+(Math.sin(t*2)>0.5?0:-0.9); break;
+      case 'eye': if(p.eye){p.eye.rotation.y=Math.sin(t*0.7)*0.4; p.eye.rotation.x=Math.sin(t*0.5)*0.15;} break;
+      case 'shake': if(p.body)p.body.rotation.z=Math.sin(t*40)*0.05*(Math.sin(t*1.3)>0?1:0); break;
+      case 'puff': if(p.body){const s=1+Math.max(0,Math.sin(t*1.2))*0.35; p.body.scale.setScalar(s);} break;
+      case 'slither': if(p.body)p.body.rotation.y=Math.sin(t*2)*0.15; break;
+      case 'tails': if(p.tails)p.tails.children.forEach((c,i)=>c.rotation.z=(i-4)*0.3+Math.sin(t*2+i)*0.15); break;
+      case 'none': break;
+      case 'stomp': if(p.body){p.body.position.y=Math.abs(Math.sin(t*2.2))*0.12;} if(p.scales)p.scales.children.forEach(s=>{s.rotation.z=(s.position.x*0.4)+Math.sin(t*25+s.userData.i)*0.18*(Math.sin(t*0.8)>0?1:0.25);}); if(p.head)p.head.rotation.y=Math.sin(t*0.8)*0.3; break;
+      case 'rage': { const s=1+Math.sin(t*6)*0.03; r.g.scale.setScalar(s); if(p.beep)p.beep.visible=Math.sin(t*14)>0; if(p.head)p.head.rotation.y=Math.sin(t*3)*0.2; break; }
+      case 'bounce': if(p.body){p.body.position.y=Math.abs(Math.sin(t*4))*0.5; p.body.rotation.y=Math.sin(t*1.5)*0.4;} break;
+      case 'rollball': if(p.body){p.body.rotation.x=t*3; p.body.position.z=Math.sin(t*0.9)*1.5;} break;
+      default: { const s=Math.sin(t*1.4+ph); if(p.aL&&p.anim!=='boss')p.aL.rotation.z=-0.06+s*0.05; if(p.aR&&p.anim!=='boss')p.aR.rotation.z=0.06-s*0.05; if(p.head)p.head.rotation.y=Math.sin(t*0.6+ph)*0.3; }
+    }
+  }
+  ctl.update(); renderer.render(scene,cam);
+});
+
+</script>
+</body>
+</html>
