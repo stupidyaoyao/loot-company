@@ -74,7 +74,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
 
 <section class="band hero">
   <div>
-    <span class="tag" style="background:var(--exit)">Catalog v7 · economy tested, Neon Coin, names</span>
+    <span class="tag" style="background:var(--exit)">Catalog v8 · rounds, weapons, Monster Book</span>
     <h1>Loot Company: everything in the game, on one page</h1>
     <p class="lede">Co-op horror loot game. Roblox "Mild" rating, designed for ages 9–14. Every item has a job. "Loot Company", "Neon Coin", "Critter Cards" and "Core Orbs" are working names.</p>
     <div class="flow"><span>Lobby</span><i>→</i><span>Map of the day</span><i>→</i><span>Grab loot</span><i>→</i><span>Hit quota? go deeper</span><i>→</i><span>Escape to van</span></div>
@@ -105,7 +105,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
 </section>
 
 <nav><div class="scroll">
-  <a href="calculator.html" style="background:var(--exit)">Calculator ↗</a><a href="#lobby">Lobby</a><a href="#first">Build order</a><a href="#health">Health</a><a href="#torch">Lights</a><a href="#times">Use times</a><a href="#rates">Drop rates</a><a href="#items">Items</a><a href="#cards">Cards + Orbs</a><a href="#hideout">Hideout</a><a href="#death">Death</a><a href="#ghosts">Ghosts</a><a href="#quota">Floors</a><a href="#bags">Two bags</a><a href="#rooms">Rooms</a><a href="#map-things">Map things</a><a href="#daily">Daily</a><a href="#money">Money</a><a href="#cursed">Cursed</a><a href="#prestige">Prestige</a><a href="#packs">Pets + skins</a><a href="#monsters">Monsters</a><a href="#bosses">Bosses</a><a href="#maps">Maps</a><a href="#economy">Economy</a><a href="#names">Names</a><a href="#decide">Decided</a>
+  <a href="calculator.html" style="background:var(--exit)">Calculator ↗</a><a href="#lobby">Lobby</a><a href="#first">Build order</a><a href="#health">Health</a><a href="#torch">Lights</a><a href="#times">Use times</a><a href="#rates">Drop rates</a><a href="#items">Items</a><a href="#cards">Cards + Orbs</a><a href="#hideout">Hideout</a><a href="#death">Death</a><a href="#ghosts">Ghosts</a><a href="#quota">Floors</a><a href="#bags">Two bags</a><a href="#rooms">Rooms</a><a href="#map-things">Map things</a><a href="#daily">Daily</a><a href="#money">Money</a><a href="#cursed">Cursed</a><a href="#prestige">Prestige</a><a href="#packs">Pets + skins</a><a href="#round">Round flow</a><a href="#weapons">Weapons</a><a href="#book">Monster Book</a><a href="#monsters">Monsters</a><a href="#bosses">Bosses</a><a href="#maps">Maps</a><a href="#economy">Economy</a><a href="#names">Names</a><a href="#decide">Decided</a>
 </div></nav>
 
 <section class="band" id="lobby">
@@ -115,7 +115,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
     <div class="card" style="border-color:var(--exit)"><div class="big">Rooms</div><p>Room list: join any open room, or create your own and wait for people (4 slots)</p></div>
     <div class="card" style="border-color:var(--exit)"><div class="big">Quick match</div><p>"Find me players": puts you in a random 4-player team</p></div>
     <div class="card" style="border-color:var(--c1)"><div class="big">Friends room</div><p>Invite only, 2–4 players</p></div>
-    <div class="card"><div class="big">Hideout · Shop</div><p>Your base, the Cash shop and lucky packs</p></div>
+    <div class="card"><div class="big">Hideout · Shop</div><p>Your base, the Loot Bucks shop and lucky packs</p></div>
     <div class="card"><div class="big">Board</div><p>Leaderboard and daily quests</p></div>
   </div>
   <table class="stack" style="margin-top:16px"><thead><tr><th>Room type</th><th>Who</th><th class="n">Players</th><th class="n">Loot spots</th></tr></thead><tbody>
@@ -152,6 +152,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
     <div class="card"><h3>Refill battery</h3><p><b style="color:var(--ink)">AA battery</b> +25 (5 s) · <b style="color:var(--ink)">Power bank</b> +100 (8 s)</p></div>
     <div class="card"><h3>Repair durability</h3><p><b style="color:var(--ink)">Wires</b> +5 · <b style="color:var(--ink)">Screws</b> +10 · <b style="color:var(--ink)">Duct tape</b> +15 (4–5 s each)</p></div>
   </div>
+  <p class="note"><b>Brighter = seen.</b> Each torch upgrade lights further but also makes you easier to spot, and the Lights-Out goblin hunts anyone carrying light. Lantern = safe and dim, Sun Torch = bright and noticed.</p>
   <p class="note">Monster stun health = stun hits × 10. A stun-power-14 Sun Torch stuns a Janitor (20) in 2 hits, a Collector (40) in 3.</p>
 </section>
 
@@ -188,7 +189,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
 
 <section class="band" id="hideout">
   <h2>Hideout stations</h2>
-  <p class="lede">Each player has their own hideout. Costs are a first guess; we balance them by playing. <b>Cash</b> comes from selling loot, <b>Neon Coin</b> only from the Coin Miner.</p>
+  <p class="lede">Each player has their own hideout. Costs are a first guess; we balance them by playing. <b>Loot Bucks</b> come from selling loot, <b>Neon Coin</b> only from the Coin Miner.</p>
   <div class="grid" id="stations" style="grid-template-columns:repeat(auto-fill,minmax(340px,1fr))"></div>
 </section>
 
@@ -234,8 +235,8 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
   <h2>Two bags: team bank and personal backpack</h2>
   <p class="lede">Everything you pick up goes in your backpack first. At the van you decide, item by item: <b>bank it</b> for the team, or <b>keep it</b> for your hideout and quests.</p>
   <div class="two">
-    <div class="card" style="border-color:var(--c1)"><div class="big">Team bank</div><p>Items put in the van. Sold at the end; Cash split evenly. <b style="color:var(--ink)">Only banked items count for the quota.</b> Safe once in the van, even if you die later.</p></div>
-    <div class="card" style="border-color:var(--c2)"><div class="big">Backpack</div><p>Items you keep. Not sold, don't count for quota. Size from the Stash (8 → 20 slots). Lost if you die, except the secure pocket.</p></div>
+    <div class="card" style="border-color:var(--c1)"><div class="big">Team bank</div><p>Items put in the van. Sold at the end; Loot Bucks split evenly. <b style="color:var(--ink)">Only banked items count for the quota.</b> Safe once in the van, even if you die later.</p></div>
+    <div class="card" style="border-color:var(--c2)"><div class="big">Backpack</div><p>Items you keep. Not sold, don't count for quota. <b style="color:var(--ink)">8 slots</b> to start; the Stash raises it to 12. Heavy items take 2 slots. A stack (e.g. Screws ×5) is 1 slot. Lost if you die, except the secure pocket.</p></div>
   </div>
   <div class="grid" style="margin-top:16px">
     <div class="card"><h3>"Needed" markers</h3><p>Items your hideout needs show a small house icon. Teammates see your name on items you need, so they can pass them to you.</p></div>
@@ -245,6 +246,15 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
     <div class="card" style="border-color:var(--c4)"><h3>Bank meter</h3><p>A big bar at the van shows banked value vs quota, live, so everyone sees what keeping costs the team.</p></div>
     <div class="card"><h3>Trading: locked</h3><p>No trading between players at launch. Passing items during a run only. A Flea Market comes in a later update.</p></div>
   </div>
+  <div class="card" style="margin-top:16px;border-color:var(--c4)"><h3>What one player earns (simulated, 20,000 runs)</h3>
+  <p>4 players share 48 loot spots, so about 12 spots each and roughly 8 grabbed per floor. That is why the bag starts at 8: on a good floor you must choose.</p>
+  <div class="scroll"><table><thead><tr><th>Bag</th><th class="n">Typical floor</th><th class="n">Average floor</th><th class="n">Lucky floor (top 10%)</th></tr></thead><tbody>
+  <tr><td>6 slots</td><td class="n">$480</td><td class="n">$970</td><td class="n">$2,140</td></tr>
+  <tr><td><b>8 slots (start)</b></td><td class="n">$670</td><td class="n">$1,210</td><td class="n">$2,630</td></tr>
+  <tr><td>12 slots (Stash max)</td><td class="n">$750</td><td class="n">$1,360</td><td class="n">$2,920</td></tr>
+  <tr><td>20 slots</td><td class="n">$750</td><td class="n">$1,330</td><td class="n">$2,860</td></tr>
+  </tbody></table></div>
+  <p class="note">A 3-floor game earns a player about <b>$2,600 typical</b> (about $3,700 average, pulled up by rare Legendary drops). Bigger than 12 slots adds nothing with today's loot spots, so the old 20-slot cap is cut to 12. Paid bigger bags stay off (future idea only).</p></div>
 </section>
 
 <section class="band" id="rooms">
@@ -255,7 +265,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
     <div class="card" style="border-color:var(--c4)"><h3>Join a saved run</h3><p>Your own best floor must be at least the room's floor · entry fee $300 × floor (or a Floor Pass) · host can set a minimum prestige.</p></div>
 
     <div class="card no"><h3>Vote-kick</h3><p>3 of 4 votes (public rooms only). Host can turn off the Loudspeaker and alarm button in public rooms.</p></div>
-    <div class="card no"><h3>Leaving penalty</h3><p>Leave a run early: lose 50% of the Cash from that run and wait to join again: 3 min, then 10, then 30 for repeat leavers in a day.</p></div>
+    <div class="card no"><h3>Leaving penalty</h3><p>Leave a run early: lose 50% of the Loot Bucks from that run and wait to join again: 3 min, then 10, then 30 for repeat leavers in a day.</p></div>
     <div class="card"><h3>Disconnect</h3><p>Character sleeps 90 s, monsters ignore it. Back in time = no penalty. If not: backpack drops for teammates to carry, quota shrinks to the new team size, secure pocket kept.</p></div>
   </div>
 </section>
@@ -268,7 +278,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
 <section class="band" id="daily">
   <h2>Daily reasons to come back</h2>
   <div class="grid">
-    <div class="card"><h3>Daily quests</h3><p>3 small tasks a day → Cash, cards, a Floor Pass or pack ticket.</p></div>
+    <div class="card"><h3>Daily quests</h3><p>3 small tasks a day → Loot Bucks, cards, a Floor Pass or pack ticket.</p></div>
     <div class="card"><h3>Free revive</h3><p>Refills every 24 hours.</p></div>
     <div class="card"><h3>Coin collection</h3><p>Collect Neon Coin from the Coin Miner.</p></div>
   </div>
@@ -279,11 +289,11 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
 <section class="band" id="money">
   <h2>What money is for</h2>
   <div class="two">
-    <div class="card" style="border-color:var(--c1)"><div class="big">Cash</div><p>From selling loot. Spent on hideout levels, Workbench crafts and the lobby Shop below. Every item can be sold; the sell price is on each item card.</p></div>
+    <div class="card" style="border-color:var(--c1)"><div class="big">Loot Bucks ($)</div><p>From selling loot. Spent on hideout levels, Workbench crafts and the lobby Shop below. Every item can be sold; the sell price is on each item card.</p></div>
     <div class="card" style="border-color:var(--c4)"><div class="big">Neon Coin</div><p>Only from the Coin Miner (can't be bought with Robux). Rare and slow, so it buys the special things below.</p></div>
   </div>
   <div class="two" style="margin-top:16px">
-    <div><h3 style="margin-bottom:10px">Lobby Shop (Cash)</h3><div class="scroll"><table><thead><tr><th>Item</th><th class="n">Price</th></tr></thead><tbody id="shop"></tbody></table></div></div>
+    <div><h3 style="margin-bottom:10px">Lobby Shop (Loot Bucks)</h3><div class="scroll"><table><thead><tr><th>Item</th><th class="n">Price</th></tr></thead><tbody id="shop"></tbody></table></div></div>
     <div><h3 style="margin-bottom:10px">Neon Coin uses</h3><div class="scroll"><table><thead><tr><th>Use</th><th class="n">Coin</th></tr></thead><tbody id="coin"></tbody></table></div></div>
   </div>
 </section>
@@ -301,7 +311,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
   <h2>Prestige (very hard)</h2>
   <div class="flow"><span>All stations Lv3</span><i>+</i><span>Clear floor 15</span><i>+</i><span>Hand in 1 Mythic</span><i>→</i><span style="background:var(--c4);color:#110d17">Prestige</span></div>
   <div class="grid">
-    <div class="card"><h3>You lose</h3><p>Hideout levels, Cash and the Trophy Room.</p></div>
+    <div class="card"><h3>You lose</h3><p>Hideout levels, Loot Bucks and the Trophy Room.</p></div>
     <div class="card"><h3>You keep</h3><p>Skins, pets, wings, cards, Neon Coin.</p></div>
     <div class="card" style="border-color:var(--c4)"><h3>You get</h3><p>Veteran skin (bronze → silver → gold → animated) and +1 secure-pocket slot, up to 5. Test while playing.</p></div>
   </div>
@@ -322,6 +332,46 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
   <p class="note">Odds come later. Paid packs show odds before buying and switch off where paid packs are banned.</p>
 </section>
 
+
+<section class="band" id="round">
+  <h2>One round: flow, noise and exits</h2>
+  <p class="lede">Every floor has the same shape: quiet start, rising pressure, a hard choice at the end. <b>The exit is never 100% safe.</b></p>
+  <div class="scroll"><table><thead><tr><th>Phase</th><th>Players do</th><th>Game does</th></tr></thead><tbody>
+  <tr><td>1 · Prepare (hideout)</td><td>Pick quests, bag, light, meds</td><td>Shows carry risk and team setup</td></tr>
+  <tr><td>2 · First 2 minutes</td><td>Explore, find keys and loot</td><td>Few monsters; map reveals as you go</td></tr>
+  <tr><td>3 · Middle</td><td>Sneak, work together, hit or go around</td><td>Noise and light pull more monsters</td></tr>
+  <tr><td>4 · Escape</td><td>Get to an exit and start it</td><td>Starting an exit is loud and takes time</td></tr>
+  <tr><td>5 · Results</td><td>Bank or keep, sell, repair</td><td>Loot Bucks, XP, quest progress, Monster Book pages</td></tr>
+  </tbody></table></div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card" style="border-color:var(--c1)"><h3>Noise meter on screen</h3><p>Walk = low · Run, open doors or metal boxes = medium · Smash glass, drop heavy loot = high. Higher noise reaches monsters further away.</p></div>
+    <div class="card" style="border-color:var(--c2)"><h3>Two exits per floor</h3><p><b style="color:var(--ink)">Van:</b> always open, engine takes 10 s and is loud. <b style="color:var(--ink)">Second exit:</b> closer to the good loot but needs power on or a keycard.</p></div>
+    <div class="card" style="border-color:var(--c4)"><h3>Last 2 minutes</h3><p>Alarm phase: the floor boss patrols near the exits. Leave early or distract it.</p></div>
+  </div>
+</section>
+
+<section class="band" id="weapons">
+  <h2>Weapons: no guns at launch</h2>
+  <p class="lede">The game is torch, sneak and escape. Fighting is short and optional. Weapons come from the Workbench, never from paid packs.</p>
+  <div class="grid">
+    <div class="card" style="border-color:var(--c1)"><h3>Launch · Close combat</h3><p>Torch hits (now), plus mall tools: mop, umbrella, foam bat, golf club. Each has durability and a stun value.</p></div>
+    <div class="card" style="border-color:var(--c2)"><h3>Update 1 · Gadgets</h3><p>Slingshot, foam-dart blaster, glow-stick launcher. Short range, limited ammo crafted from parts. Toy feel, not real guns.</p></div>
+    <div class="card" style="border-color:var(--c3)"><h3>Update 2 · Orb skills</h3><p>Core Orbs give one active skill: Flash (stun a cone), Dash, Shield bubble, Echo pulse (see monsters through walls for 3 s). Long cooldowns.</p></div>
+    <div class="card no"><h3>Not planned</h3><p>Realistic guns. They change the game into a shooter, change the age feel and need much more balancing.</p></div>
+  </div>
+</section>
+
+<section class="band" id="book">
+  <h2>Monster Book</h2>
+  <p class="lede">A collection book in the hideout that teaches every monster's rule.</p>
+  <div class="grid">
+    <div class="card"><h3>1 · Seen</h3><p>First time you see a monster: its page appears with name and silhouette.</p></div>
+    <div class="card"><h3>2 · Survived</h3><p>Escape a floor where it chased you: its rule and how to survive unlock.</p></div>
+    <div class="card" style="border-color:var(--c4)"><h3>3 · Defeated</h3><p>Stun or defeat it: full art, a sticker for the Trophy Room and a small Loot Bucks reward. Monsters you can't defeat (like Mannequin) unlock this after surviving them 3 times.</p></div>
+    <div class="card" style="border-color:var(--c3)"><h3>Complete a set</h3><p>Finish every page of a map theme: a special nameplate or lantern skin.</p></div>
+  </div>
+</section>
+
 <section class="band" id="monsters">
   <h2 id="monTitle">Monsters</h2>
   <p class="lede">All our own designs, each with one rule. Each has a danger grade; ghost wind only works on Common and Uncommon monsters without a special rule.</p>
@@ -336,7 +386,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
 
 <section class="band" id="maps">
   <h2>Map of the day</h2>
-  <p class="lede">A new theme every day plus a random layout. Themes use a style, never another game's name.</p>
+  <p class="lede"><b>Launch: one fixed map layout with random loot spots</b> (the mall). Random events come next: locked doors, power cuts, alarms, gas leaks, temporary exits. Themed maps of the day come later, each still a fixed layout. Themes use a style, never another game's name.</p>
   <div class="grid" id="mapGrid"></div>
 </section>
 
@@ -347,7 +397,7 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
   <div class="grid" style="margin-top:16px">
     <div class="card"><h3>Fix 1 · Stacks</h3><p>Small parts drop in stacks (Screws ×3–8, Wires ×2–5…).</p></div>
     <div class="card"><h3>Fix 2 · Materials drop more</h3><p>Inside each grade, parts, orbs and cards are twice as likely as other items.</p></div>
-    <div class="card"><h3>Fix 3 · Shop sells parts</h3><p>Missing a few Wires? Buy them. Gives Cash a real use.</p></div>
+    <div class="card"><h3>Fix 3 · Shop sells parts</h3><p>Missing a few Wires? Buy them. Gives Loot Bucks a real use.</p></div>
     <div class="card"><h3>Fix 4 · Lighter Tier 1</h3><p>Smaller counts; Workbench Lv2 needs 3 Circuit boards + 1 Rare orb (daily quest gives Rare orbs).</p></div>
     <div class="card no"><h3>Fix 5 · No Legendary gates</h3><p>Generator Lv2 used a Legendary (≈ 200 floors to find). Now Rare batteries. Legendary parts only in Tier 3, from the floor-10 chest.</p></div>
   </div>
@@ -380,7 +430,14 @@ table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:10px 8px;
     <li>Sure chests per player, pick 1 of 3</li>
     <li>Pack torches can also be bought with Neon Coin (15 / 40 / 100)</li>
     <li>No solo; public 4 players; friends 2–4 · one-player revive on wipe · vote-kick · leave penalty</li>
-  </ol>
+  <li>Launch map: one fixed layout + random loot; random events next; themed maps later</li>
+    <li>Round flow: 2-minute quiet start, rising pressure, loud exits; noise meter on screen; 2 exits per floor</li>
+    <li>Backpack: 8 slots, Stash up to 12, heavy = 2 slots; a player earns about $2,600 per 3-floor game</li>
+    <li>No guns at launch: close combat → gadgets → Core Orb skills; weapons never in paid packs</li>
+    <li>Monster Book: seen → survived → defeated; sets give cosmetics</li>
+    <li>Currencies: Loot Bucks ($, from selling), Neon Coin (Coin Miner), Robux (passes and cosmetics only)</li>
+    <li>Paid bigger bags: future idea only, not at launch</li>
+    </ol>
   <p class="lede" style="margin-top:16px"><b>Still open:</b> game name, coin name, real costs (tune in the calculator).</p>
 </section>
 
@@ -508,7 +565,7 @@ const B=[["Night Manager","Mall: patrols near the van in the last 2 minutes.","L
 ["Head Nurse","Hospital: hunts anyone who talks or runs.","Walk and whisper. Voice chat counts!",60,"18","6 hits","#eef3ff"],
 ["Foreman Bot","Toy Factory: belts speed up when it's angry.","Break its 3 control panels.",55,"14","panels","#4c95ff"]];
 $("boss").innerHTML=B.map(m=>mcard(m,true)).join("");
-const IN=[["Loudspeaker","Talk and the whole map hears you, monsters too. Great for teamwork, risky for everyone.","var(--c4)"],["Power Core","The map's power source (Rare). Take it and the lights die: Rampage mode, monsters +25% damage and faster until you leave.","var(--exit)"],["Fuse box","Turns a dark zone's lights back on (needs a Fuse).","var(--c2)"],["Lockers and tables","Hide from Hide-and-Seek Kid and others. Some monsters check them.","var(--c0)"],["Alarm button","Calls every monster to one spot for 15 s. Use it to clear the path.","var(--c5)"],["Vending machine","Spend Cash mid-run for a snack or AA battery.","var(--c1)"],["Security monitor","See 3 camera views of the floor for 10 s.","var(--c3)"],["Safe exit door","On every floor: leave now with your bag, run saved.","var(--c1)"]];
+const IN=[["Loudspeaker","Talk and the whole map hears you, monsters too. Great for teamwork, risky for everyone.","var(--c4)"],["Power Core","The map's power source (Rare). Take it and the lights die: Rampage mode, monsters +25% damage and faster until you leave.","var(--exit)"],["Fuse box","Turns a dark zone's lights back on (needs a Fuse).","var(--c2)"],["Lockers and tables","Hide from Hide-and-Seek Kid and others. Some monsters check them.","var(--c0)"],["Alarm button","Calls every monster to one spot for 15 s. Use it to clear the path.","var(--c5)"],["Vending machine","Spend Loot Bucks mid-run for a snack or AA battery.","var(--c1)"],["Security monitor","See 3 camera views of the floor for 10 s.","var(--c3)"],["Safe exit door","On every floor: leave now with your bag, run saved.","var(--c1)"]];
 $("inter").innerHTML=IN.map(x=>`<div class="card" style="border-top:6px solid ${x[2]}"><h3>${x[0]}</h3><p>${x[1]}</p></div>`).join("");
 const ST=["$500","Bandage ×3","AA ×3","Common card","$1,000","Free revive","Common orb ×2","Uncommon card","$2,000","Floor Pass","Med kit ×2","Rare orb","Pack ticket","5 Neon Coin","Season skin"];
 $("streak").innerHTML=ST.map((x,i)=>`<div class="card" style="padding:10px;${i===14?"border-color:var(--c4)":""}"><b>Day ${i+1}</b><p>${x}</p></div>`).join("");
